@@ -15,6 +15,21 @@ const VOLUME_KEY = 'knackeredtv.volume';
 const MUTED_KEY = 'knackeredtv.muted';
 const STALL_TIMEOUT_MS = 15000;
 const STARTUP_TIMEOUT_MS = 20000;
+// Show "behind" once the player itself is this far from the live edge. Provider delay is not included.
+const LIVE_BEHIND_SECONDS = 8;
+
+const readLiveBehind = (video: HTMLVideoElement, hlsPlayer: any) => {
+  const latency = hlsPlayer?.latency;
+  if (typeof latency === 'number' && Number.isFinite(latency) && latency >= 0 && latency < 600) return latency;
+  const ranges = video.buffered;
+  if (!ranges || ranges.length === 0) return 0;
+  try {
+    const ahead = ranges.end(ranges.length - 1) - video.currentTime;
+    return Number.isFinite(ahead) && ahead > 0 ? ahead : 0;
+  } catch {
+    return 0;
+  }
+};
 
 const loadVolume = () => {
   const v = parseFloat(localStorage.getItem(VOLUME_KEY) || '');
@@ -57,6 +72,10 @@ export const VideoPlayer = (props: any) => {
   const [volumeToast, setVolumeToast] = useState(false);
   const toastTimeoutRef = useRef<any>();
   const lastShownSecondRef = useRef(-1);
+const lastBehindAtRef = useRef(0);
+const hlsRef = useRef<any>(null);
+const jumpToLiveRef = useRef<() => void>(() => {});
+const [behindSeconds, setBehindSeconds] = useState(0);
 
   // Channel zapping (live only): a banner on every channel change and a typed-number buffer
   const [banner, setBanner] = useState(isLive && !isMini);
@@ -359,8 +378,15 @@ export const VideoPlayer = (props: any) => {
       onTimeUpdateRef.current?.(position, total);
       checkAudio();
 
-      // Live streams have no meaningful position; VOD only needs a re-render once per second
-      if (isLive) return;
+      // Live position is not a progress bar. Refresh how far the player is from the live edge once a second.
+            if (isLive) {
+              const now = Date.now();
+              if (now - lastBehindAtRef.current < 1000) return;
+              lastBehindAtRef.current = now;
+              const behind = readLiveBehind(video, hlsRef.current);
+              setBehindSeconds((prev) => (Math.abs(prev - behind) < 0.5 ? prev : behind));
+              return;
+            }
       const second = Math.floor(position);
       if (second === lastShownSecondRef.current) return;
       lastShownSecondRef.current = second;
@@ -444,7 +470,11 @@ export const VideoPlayer = (props: any) => {
     let retries = 0;
     let hls: any = null;
     let ts: any = null;
+        let reloading = false;
     const MAX_RETRIES = 3;
+        const resetRate = () => {
+          if (video.playbackRate !== 1) video.playbackRate = 1;
+        };
 
     const fail = (reason: string) => {
       if (disposed) return;
@@ -511,16 +541,114 @@ export const VideoPlayer = (props: any) => {
     console.log(`[player] loading ${currentUrlIndex + 1}/${urlsToTry.length}: ${url}`);
     setIsLoadingMessage(`Loading stream (${currentUrlIndex + 1}/${urlsToTry.length})...`);
 
-    const play = () => video.play().catch((e) => console.warn('[player] play() rejected:', e.message));
+    const play = () => {
+      resetRate();
+      video.play().catch((e) => console.warn('[player] play() rejected:', e.message));
+    };
+
+    // Destroy the old MSE player before opening the URL again, so a reconnect starts at the
+    // live edge instead of playing through (or speeding through) the old buffer.
+    const destroyActive = () => {
+      reloading = true;
+      try {
+        hls?.destroy();
+        ts?.destroy();
+      } catch (e) {
+        console.warn('[player] destroy failed', e);
+      }
+      hls = null;
+      ts = null;
+      hlsRef.current = null;
+      resetRate();
+      reloading = false;
+    };
+
+    const open = () => {
+      resetRate();
+      if (/\.m3u8(\?|$)/i.test(url) && Hls.isSupported()) {
+        // Short buffers, and a seek back to the edge when live latency grows. No playback-rate catch-up.
+        hls = new Hls({
+          lowLatencyMode: false,
+          enableWorker: true,
+          backBufferLength: 30,
+          maxBufferLength: isLive ? 20 : 30,
+          maxMaxBufferLength: isLive ? 30 : 60,
+          ...(isLive
+            ? { liveSyncDurationCount: 3, liveMaxLatencyDurationCount: 6, maxLiveSyncPlaybackRate: 1 }
+            : {}),
+        });
+        hlsRef.current = hls;
+        hls.on(Hls.Events.MANIFEST_PARSED, play);
+        hls.on(Hls.Events.ERROR, (_e: any, data: any) => {
+          if (reloading || disposed) return;
+          console.warn('[player] hls error:', data.type, data.details, data.response?.code || '');
+          if (!data.fatal) return;
+          if (isLive) {
+            retryOrFail(`HLS error (${data.details})`, () => reload());
+          } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            retryOrFail(`HLS network error (${data.details})`, () => hls.startLoad());
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            retryOrFail(`HLS media error (${data.details})`, () => hls.recoverMediaError());
+          } else {
+            fail(`HLS fatal error (${data.details})`);
+          }
+        });
+        hls.loadSource(url);
+        hls.attachMedia(video);
+      } else if (/\.ts(\?|$)/i.test(url) && mpegts.isSupported()) {
+        ts = mpegts.createPlayer(
+          { type: 'mpegts', isLive, url },
+          {
+            // Without cleanup the MSE buffer grows for the whole session and the player slows down
+            autoCleanupSourceBuffer: true,
+            autoCleanupMaxBackwardDuration: 30,
+            autoCleanupMinBackwardDuration: 15,
+            // Drop buffered data and rejoin the edge. Do not raise playbackRate (that stuck at 1.2x).
+            liveBufferLatencyChasing: isLive,
+            liveBufferLatencyMaxLatency: 8,
+            liveBufferLatencyMinRemain: 3,
+            liveSync: false,
+            lazyLoad: false,
+          }
+        );
+        ts.on(mpegts.Events.ERROR, (type: string, detail: string) => {
+          if (reloading || disposed) return;
+          retryOrFail(`MPEG-TS error (${type}/${detail})`, () => reload());
+        });
+        ts.attachMediaElement(video);
+        ts.load();
+        play();
+      } else {
+        const onNativeError = () => {
+          if (reloading || disposed) return;
+          fail(`native playback error code ${video.error?.code}`);
+        };
+        video.addEventListener('error', onNativeError, { once: true });
+        video.src = url;
+        play();
+      }
+    };
+
+    const reload = () => {
+      clearTimeout(stallTimer);
+      stallTimer = null;
+      destroyActive();
+      reloading = true;
+      video.removeAttribute('src');
+      video.load();
+      reloading = false;
+      open();
+      armStartup();
+    };
 
     // Reconnect on a long stall (live streams can hang silently without raising an error),
     // and give the retry budget back once playback has recovered.
     let stallTimer: any = null;
-    let reload: () => void = () => {};
     const onStallWaiting = () => {
       if (!isLive || stallTimer) return;
       stallTimer = setTimeout(() => {
         stallTimer = null;
+        resetRate();
         retryOrFail('stream stalled', () => reload());
       }, STALL_TIMEOUT_MS);
     };
@@ -529,86 +657,33 @@ export const VideoPlayer = (props: any) => {
       clearTimeout(startupTimer);
       stallTimer = null;
       retries = 0;
+      resetRate();
     };
     video.addEventListener('waiting', onStallWaiting);
     video.addEventListener('playing', onStallPlaying);
+    jumpToLiveRef.current = () => {
+      if (disposed || !isLive) return;
+      retries = 0;
+      setIsLoadingMessage('Jumping to live...');
+      reload();
+    };
 
-    if (/\.m3u8(\?|$)/i.test(url) && Hls.isSupported()) {
-      // Bounded buffers keep memory flat on long live sessions
-      hls = new Hls({
-        lowLatencyMode: true,
-        enableWorker: true,
-        backBufferLength: 30,
-        maxBufferLength: 30,
-        maxMaxBufferLength: 60,
-        liveSyncDurationCount: 3,
-        liveMaxLatencyDurationCount: 10,
-      });
-      reload = () => hls.loadSource(url);
-      hls.on(Hls.Events.MANIFEST_PARSED, play);
-      hls.on(Hls.Events.ERROR, (_e: any, data: any) => {
-        console.warn('[player] hls error:', data.type, data.details, data.response?.code || '');
-        if (!data.fatal) return;
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-          retryOrFail(`HLS network error (${data.details})`, () => hls.startLoad());
-        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-          retryOrFail(`HLS media error (${data.details})`, () => hls.recoverMediaError());
-        } else {
-          fail(`HLS fatal error (${data.details})`);
-        }
-      });
-      hls.loadSource(url);
-      hls.attachMedia(video);
-    } else if (/\.ts(\?|$)/i.test(url) && mpegts.isSupported()) {
-      const load = () => {
-        ts?.destroy();
-        ts = mpegts.createPlayer(
-          { type: 'mpegts', isLive: true, url },
-          {
-            // Without cleanup the MSE buffer grows for the whole session and the player slows down
-            autoCleanupSourceBuffer: true,
-            autoCleanupMaxBackwardDuration: 30,
-            autoCleanupMinBackwardDuration: 15,
-            // Gently speed up to the live edge instead of drifting further behind
-            liveSync: true,
-            liveSyncMaxLatency: 12,
-            liveSyncTargetLatency: 6,
-            lazyLoad: false,
-          }
-        );
-        ts.on(mpegts.Events.ERROR, (type: string, detail: string) =>
-          retryOrFail(`MPEG-TS error (${type}/${detail})`, load)
-        );
-        ts.attachMediaElement(video);
-        ts.load();
-        play();
-      };
-      reload = load;
-      load();
-    } else {
-      const onNativeError = () => fail(`native playback error code ${video.error?.code}`);
-      video.addEventListener('error', onNativeError, { once: true });
-      reload = () => {
-        video.load();
-        play();
-      };
-      video.src = url;
-      play();
-    }
+    open();
     armStartup();
 
     return () => {
       disposed = true;
+      jumpToLiveRef.current = () => {};
+      hlsRef.current = null;
       clearTimeout(stallTimer);
       clearTimeout(startupTimer);
       video.removeEventListener('waiting', onStallWaiting);
       video.removeEventListener('playing', onStallPlaying);
-      hls?.destroy();
-      ts?.destroy();
+      destroyActive();
       video.removeAttribute('src');
       video.load();
     };
-  }, [urlsToTry, currentUrlIndex, transcodeStart, reencode, audioIndex, subIndex]);
+  }, [urlsToTry, currentUrlIndex, transcodeStart, reencode, audioIndex, subIndex, isLive]);
 
   const handleMouseMove = () => {
     setShowControls(true);
@@ -905,6 +980,20 @@ export const VideoPlayer = (props: any) => {
                 <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-red-600 text-white">
                   LIVE
                 </span>
+              )}
+              {isLive && isPlaying && (
+                <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-white/10 text-white/80">
+                  {behindSeconds >= LIVE_BEHIND_SECONDS ? `${Math.round(behindSeconds)}s behind` : 'On time'}
+                </span>
+              )}
+              {isLive && (
+                <button
+                  onClick={() => jumpToLiveRef.current()}
+                  className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-white"
+                  title="Drop the buffer and rejoin the live broadcast"
+                >
+                  Jump to live
+                </button>
               )}
               {isLive && recording && (
                 <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-red-900 text-red-200 animate-pulse">

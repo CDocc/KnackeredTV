@@ -41,14 +41,23 @@ const MultiViewTile = ({ channel, active, onFocus, onRemove, onExpand }: TilePro
     let ts: any = null;
     let retries = 0;
     let index = 0;
+    let generation = 0;
     setStatus('loading');
 
+    let ignoreErrors = false;
     const teardown = () => {
-      hls?.destroy();
-      ts?.destroy();
+      ignoreErrors = true;
+      try {
+        hls?.destroy();
+        ts?.destroy();
+      } catch {
+        /* a player being replaced can emit while it closes */
+      }
       hls = ts = null;
+      video.playbackRate = 1;
       video.removeAttribute('src');
       video.load();
+      ignoreErrors = false;
     };
     const fail = () => {
       if (disposed) return;
@@ -70,59 +79,90 @@ const MultiViewTile = ({ channel, active, onFocus, onRemove, onExpand }: TilePro
         fail();
       }
     };
-    const play = () => video.play().catch(() => {});
+    const play = () => {
+      video.playbackRate = 1;
+      video.play().catch(() => {});
+    };
 
     function start() {
+      const gen = ++generation;
+      teardown();
       const url = urls[index];
       if (!url) return fail();
       if (/\.m3u8(\?|$)/i.test(url) && Hls.isSupported()) {
-        hls = new Hls({ backBufferLength: 10, maxBufferLength: 10, maxMaxBufferLength: 20, enableWorker: true });
+        hls = new Hls({
+          lowLatencyMode: false,
+          backBufferLength: 10,
+          maxBufferLength: 10,
+          maxMaxBufferLength: 20,
+          enableWorker: true,
+          liveSyncDurationCount: 2,
+          liveMaxLatencyDurationCount: 4,
+          maxLiveSyncPlaybackRate: 1,
+        });
         hls.on(Hls.Events.MANIFEST_PARSED, play);
         hls.on(Hls.Events.ERROR, (_e: any, data: any) => {
-          if (!data.fatal) return;
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) retryOrFail(() => hls.startLoad());
-          else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) retryOrFail(() => hls.recoverMediaError());
-          else fail();
+          if (ignoreErrors || !data.fatal) return;
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR || data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            retryOrFail(start);
+          } else fail();
         });
         hls.loadSource(url);
         hls.attachMedia(video);
       } else if (/\.ts(\?|$)/i.test(url) && mpegts.isSupported()) {
-        const load = () => {
-          ts?.destroy();
-          ts = mpegts.createPlayer(
-            { type: 'mpegts', isLive: true, url },
-            {
-              autoCleanupSourceBuffer: true,
-              autoCleanupMaxBackwardDuration: 10,
-              autoCleanupMinBackwardDuration: 5,
-              liveSync: true,
-              liveSyncMaxLatency: 8,
-              liveSyncTargetLatency: 4,
-              lazyLoad: false,
-            }
-          );
-          ts.on(mpegts.Events.ERROR, () => retryOrFail(load));
-          ts.attachMediaElement(video);
-          ts.load();
-          play();
-        };
-        load();
+        ts = mpegts.createPlayer(
+          { type: 'mpegts', isLive: true, url },
+          {
+            autoCleanupSourceBuffer: true,
+            autoCleanupMaxBackwardDuration: 10,
+            autoCleanupMinBackwardDuration: 5,
+            liveBufferLatencyChasing: true,
+            liveBufferLatencyMaxLatency: 6,
+            liveBufferLatencyMinRemain: 2,
+            liveSync: false,
+            lazyLoad: false,
+          }
+        );
+        ts.on(mpegts.Events.ERROR, () => {
+          if (!ignoreErrors) retryOrFail(start);
+        });
+        ts.attachMediaElement(video);
+        ts.load();
+        play();
       } else {
-        video.addEventListener('error', fail, { once: true });
+        video.addEventListener('error', () => {
+          if (gen !== generation || ignoreErrors) return;
+          fail();
+        }, { once: true });
         video.src = url;
         play();
       }
     }
 
+    let stallTimer: any = null;
+    const onWaiting = () => {
+      if (stallTimer) return;
+      stallTimer = setTimeout(() => {
+        stallTimer = null;
+        video.playbackRate = 1;
+        retryOrFail(start);
+      }, 15000);
+    };
     const onPlaying = () => {
+      clearTimeout(stallTimer);
+      stallTimer = null;
+      video.playbackRate = 1;
       retries = 0;
       setStatus('playing');
     };
+    video.addEventListener('waiting', onWaiting);
     video.addEventListener('playing', onPlaying);
     start();
 
     return () => {
       disposed = true;
+      clearTimeout(stallTimer);
+      video.removeEventListener('waiting', onWaiting);
       video.removeEventListener('playing', onPlaying);
       video.removeEventListener('error', fail);
       teardown();

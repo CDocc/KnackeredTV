@@ -48,7 +48,7 @@ public final class PlayerActivity extends Activity {
     private Ui.AspectBox box;
     private PlayerView playerView;
     private View topBar;
-    private TextView status, aspectButton;
+    private TextView status, aspectButton, liveEdge;
     private LinearLayout errorActions;
     private int aspect;
     private boolean wasFailed;
@@ -83,9 +83,15 @@ public final class PlayerActivity extends Activity {
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 10), 0);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        liveEdge = Ui.text(this, "", 13, Ui.WHITE, false);
+        liveEdge.setVisibility(View.GONE);
         aspectButton = Ui.glassButton(this, "", this::chooseAspect);
-        LinearLayout.LayoutParams gap = Ui.margins(new LinearLayout.LayoutParams(-2, -2), 0, 0, Ui.dp(this, 8), 0);
-        bar.addView(aspectButton, gap);
+        bar.addView(liveEdge, Ui.margins(new LinearLayout.LayoutParams(-2, -2), 0, 0, Ui.dp(this, 8), 0));
+        if (Playback.isLive()) {
+            bar.addView(Ui.glassButton(this, "Jump to live", Playback::jumpToLive),
+                    Ui.margins(new LinearLayout.LayoutParams(-2, -2), 0, 0, Ui.dp(this, 8), 0));
+        }
+        bar.addView(aspectButton, Ui.margins(new LinearLayout.LayoutParams(-2, -2), 0, 0, Ui.dp(this, 8), 0));
         bar.addView(Ui.dangerButton(this, "✕  Stop", Playback::stop));
         topBar = bar;
         root.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
@@ -188,6 +194,7 @@ public final class PlayerActivity extends Activity {
             return;
         }
         status.setText(Playback.status);
+        updateLiveEdge();
         errorActions.setVisibility(Playback.failed ? View.VISIBLE : View.GONE);
         if (Playback.failed) {
             topBar.removeCallbacks(hideTopBar);
@@ -205,6 +212,28 @@ public final class PlayerActivity extends Activity {
         Playback.addListener(listener);
         refresh();
         Playback.resumeFromBackground();
+        if (liveEdge != null) {
+            liveEdge.removeCallbacks(liveEdgeTick);
+            liveEdge.post(liveEdgeTick);
+        }
+    }
+
+    private final Runnable liveEdgeTick = new Runnable() {
+        @Override public void run() {
+            updateLiveEdge();
+            if (liveEdge != null && Playback.hasMedia()) liveEdge.postDelayed(this, 1000);
+        }
+    };
+
+    private void updateLiveEdge() {
+        if (liveEdge == null) return;
+        long behind = Playback.liveBehindSeconds();
+        if (behind < 0) {
+            liveEdge.setVisibility(View.GONE);
+            return;
+        }
+        liveEdge.setVisibility(View.VISIBLE);
+        liveEdge.setText(behind >= 8 ? behind + "s behind" : "On time");
     }
 
     // The mini player on the home screen takes over as soon as this screen is no longer in front
@@ -221,6 +250,7 @@ public final class PlayerActivity extends Activity {
     @Override protected void onStop() {
         Playback.removeListener(listener);
         if (topBar != null) topBar.removeCallbacks(hideTopBar);
+        if (liveEdge != null) liveEdge.removeCallbacks(liveEdgeTick);
         if (playerView != null) playerView.setPlayer(null);
         if (!isFinishing()) Playback.pauseForBackground();
         else Playback.saveProgress();

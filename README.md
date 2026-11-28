@@ -105,8 +105,8 @@ Installed builds write their log to `%APPDATA%\knackeredtv\logs\app.log` (creden
 Releases are built by GitHub Actions. Add a `## X.Y.Z` section to `CHANGELOG.md`, set the new version in `package.json` (and `versionName`/`versionCode` in `android/app/build.gradle`), commit, then tag and push:
 
 ```bash
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.3.1
+git push origin v0.3.1
 ```
 
 The workflow in `.github/workflows/release.yml` builds on Windows and attaches the installer and portable exe to a new GitHub Release, then a second job builds the Android APK (`KnackeredTV-Android-<version>.apk`) and attaches it too. The tag must match `versionName` in `android/app/build.gradle` or the Android job fails. The matching `CHANGELOG.md` section becomes the release notes.

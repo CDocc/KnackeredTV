@@ -4,6 +4,17 @@ Each release's section is shown inside the apps (Settings > Updates), so write i
 When you tag `vX.Y.Z`, the release workflow publishes the `## X.Y.Z` section below as the release notes.
 Keep the version in `package.json` and `android/app/build.gradle` in step with the tag.
 
+## 0.3.1
+
+### Fixed
+- Live TV no longer speeds up after a stall. If the player falls behind, it jumps back to the live broadcast instead of playing faster
+- A stream that keeps buffering reconnects at the live edge, so it does not drift minutes behind the channel
+- The full-screen player shows when a live channel is behind and has a Jump to live button
+
+### Android
+- A channel that buffers after it has started now retries and rejoins the live edge instead of waiting
+- Jump to live is on the player bar, next to an On time / behind label when the stream reports it
+
 ## 0.3.0
 
 ### New

@@ -8,6 +8,7 @@ import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
+import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultHttpDataSource;
@@ -37,6 +38,8 @@ final class Playback {
     interface Listener { void onPlaybackChanged(); }
 
     private static final long STARTUP_TIMEOUT_MS = 20000;
+    private static final long STALL_TIMEOUT_MS = 12000;
+    private static final int MAX_STALL_RETRIES = 3;
     private static final long SAVE_INTERVAL_MS = 15000;
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
     private static final List<Listener> LISTENERS = new ArrayList<>();
@@ -44,6 +47,8 @@ final class Playback {
     private static Context app;
     private static ExoPlayer player;
     private static Request request;
+    private static String activeUrl;
+    private static int stallRetries;
     private static boolean triedFallback, pausedForBackground;
 
     static boolean started, failed, muted;
@@ -52,6 +57,19 @@ final class Playback {
     static String status = "";
 
     private static final Runnable TIMEOUT = () -> fail("The stream took too long to start");
+    /** Once playback has started, a long buffer rejoins the live edge instead of waiting or speeding up. */
+    private static final Runnable STALL = () -> {
+        if (player == null || request == null || !request.live) return;
+        if (player.getPlaybackState() != Player.STATE_BUFFERING) return;
+        stallRetries++;
+        if (stallRetries <= MAX_STALL_RETRIES) {
+            begin(activeUrl != null ? activeUrl : request.url, 0);
+            status = "Reconnecting (" + stallRetries + "/" + MAX_STALL_RETRIES + ")…";
+            changed();
+            return;
+        }
+        fail("The stream kept buffering");
+    };
     private static final Runnable SAVER = new Runnable() {
         @Override public void run() {
             saveProgress();
@@ -62,6 +80,8 @@ final class Playback {
     private Playback() {}
 
     static boolean hasMedia() { return request != null; }
+
+    static boolean isLive() { return request != null && request.live; }
 
     static ExoPlayer player() { return player; }
 
@@ -89,6 +109,7 @@ final class Playback {
         request = next;
         ensurePlayer();
         triedFallback = false;
+        stallRetries = 0;
         begin(next.url, next.start);
         HANDLER.removeCallbacks(SAVER);
         if (!next.live) HANDLER.postDelayed(SAVER, SAVE_INTERVAL_MS);
@@ -108,12 +129,20 @@ final class Playback {
                 if (state == Player.STATE_READY) {
                     started = true;
                     failed = false;
+                    stallRetries = 0;
                     HANDLER.removeCallbacks(TIMEOUT);
+                    HANDLER.removeCallbacks(STALL);
+                    player.setPlaybackParameters(PlaybackParameters.DEFAULT);
                     status = "";
                     changed();
-                } else if (state == Player.STATE_BUFFERING && !started) {
-                    status = "Loading stream…";
-                    changed();
+                } else if (state == Player.STATE_BUFFERING) {
+                    if (!started) {
+                        status = "Loading stream…";
+                        changed();
+                    } else if (request != null && request.live) {
+                        HANDLER.removeCallbacks(STALL);
+                        HANDLER.postDelayed(STALL, STALL_TIMEOUT_MS);
+                    }
                 } else if (state == Player.STATE_ENDED) {
                     saveProgress();
                 }
@@ -130,13 +159,27 @@ final class Playback {
         started = false;
         failed = false;
         pausedForBackground = false;
+        activeUrl = source;
         status = "Loading stream…";
+        player.setPlaybackParameters(PlaybackParameters.DEFAULT);
         player.setVolume(muted ? 0f : 1f);
         HANDLER.removeCallbacks(TIMEOUT);
+        HANDLER.removeCallbacks(STALL);
         HANDLER.postDelayed(TIMEOUT, STARTUP_TIMEOUT_MS);
         MediaItem.Builder item = new MediaItem.Builder().setUri(source);
         if (source.toLowerCase(java.util.Locale.ROOT).contains(".m3u8")) item.setMimeType("application/x-mpegURL");
-        player.setMediaItem(item.build(), startSeconds > 0 ? startSeconds * 1000 : C.TIME_UNSET);
+        // Stay a few seconds from the live edge and seek back if that grows. Never change playback speed.
+        if (request != null && request.live && source.toLowerCase(java.util.Locale.ROOT).contains(".m3u8")) {
+            item.setLiveConfiguration(new MediaItem.LiveConfiguration.Builder()
+                    .setTargetOffsetMs(6000)
+                    .setMinOffsetMs(2000)
+                    .setMaxOffsetMs(12000)
+                    .setMinPlaybackSpeed(1f)
+                    .setMaxPlaybackSpeed(1f)
+                    .build());
+        }
+        long startMs = request != null && request.live ? C.TIME_UNSET : (startSeconds > 0 ? startSeconds * 1000 : C.TIME_UNSET);
+        player.setMediaItem(item.build(), startMs);
         player.prepare();
         player.play();
         changed();
@@ -144,6 +187,7 @@ final class Playback {
 
     private static void fail(String reason) {
         HANDLER.removeCallbacks(TIMEOUT);
+        HANDLER.removeCallbacks(STALL);
         if (player == null || request == null) return;
         if (!triedFallback && request.fallback != null && !request.fallback.isEmpty()) {
             triedFallback = true;
@@ -159,7 +203,24 @@ final class Playback {
     static void retry() {
         if (request == null) return;
         triedFallback = false;
+        stallRetries = 0;
         begin(request.url, request.live ? 0 : currentSeconds());
+    }
+
+    /** Drops the current buffer and opens the channel again at the provider's live edge. */
+    static void jumpToLive() {
+        if (request == null || !request.live) return;
+        stallRetries = 0;
+        triedFallback = false;
+        begin(request.url, 0);
+    }
+
+    /** Seconds the player is behind the live edge, or -1 when the stream does not report it. */
+    static long liveBehindSeconds() {
+        if (player == null || request == null || !request.live || !started) return -1;
+        long offset = player.getCurrentLiveOffset();
+        if (offset == C.TIME_UNSET || offset < 0) return -1;
+        return offset / 1000;
     }
 
     static long currentSeconds() { return player == null ? 0 : Math.max(0, player.getCurrentPosition() / 1000); }
@@ -193,12 +254,14 @@ final class Playback {
         if (!pausedForBackground || player == null) return;
         pausedForBackground = false;
         if (request != null && request.live) player.seekToDefaultPosition();
+        player.setPlaybackParameters(PlaybackParameters.DEFAULT);
         player.play();
     }
 
     static void stop() {
         saveProgress();
         HANDLER.removeCallbacks(TIMEOUT);
+        HANDLER.removeCallbacks(STALL);
         HANDLER.removeCallbacks(SAVER);
         request = null;
         status = "";
