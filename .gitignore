@@ -14,3 +14,5 @@ android/**/build/
 *.jks
 *.keystore
 keystore.properties
+*.clinerules
+DESIGN.md
