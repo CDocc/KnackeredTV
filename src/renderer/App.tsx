@@ -19,6 +19,8 @@ import { ParentalContext, ParentalApi } from '../components/ParentalContext';
 import { PinModal } from '../components/PinModal';
 import { IconGradientDefs } from '../components/NavIcon';
 import { TopBar } from '../components/TopBar';
+import { HomeWindowStrip, TopBarShell } from '../components/WindowChrome';
+import { WindowContext, useWindowController } from '../components/WindowContext';
 import type { PageType } from '../components/NavTiles';
 import { isM3uProfile } from '../utils/profileKind';
 import './styles.css';
@@ -54,6 +56,7 @@ export const App = () => {
   const [favoriteRows, setFavoriteRows] = useState<FavoriteRow[]>([]);
   // Item chosen on the Favorites page; the target page opens it directly
   const [openItem, setOpenItem] = useState<any>(null);
+  const windowApi = useWindowController();
 
   const profileId = currentProfile?.id;
   useEffect(() => {
@@ -320,10 +323,11 @@ export const App = () => {
 
   if (!currentProfile) {
     return (
-      <>
+      <WindowContext.Provider value={windowApi}>
         {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
         <LoginScreen onLoginSuccess={handleLoginSuccess} />
-      </>
+        <HomeWindowStrip />
+      </WindowContext.Provider>
     );
   }
 
@@ -334,6 +338,7 @@ export const App = () => {
   };
 
   return (
+    <WindowContext.Provider value={windowApi}>
     <LivePlayerContext.Provider value={livePlayer}>
     <FavoritesContext.Provider value={favoritesApi}>
     <ParentalContext.Provider value={parentalApi}>
@@ -341,17 +346,23 @@ export const App = () => {
     {pinPrompt && <PinModal onSubmit={submitPin} onCancel={cancelPin} />}
     <IconGradientDefs />
     <div className="flex flex-col h-screen w-screen bg-tv-bg text-tv-text">
+      {currentPage === 'home' && <HomeWindowStrip />}
       {currentPage !== 'home' && (
-        <TopBar
-          profile={currentProfile}
-          currentPage={currentPage}
-          onNavigate={goTo}
-          onSwitchProfile={handleSwitchProfile}
-          isPlaylist={isPlaylist}
-          updateAvailable={update?.updateAvailable}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onSearchSubmit={() => navigate('search')}
+        <TopBarShell
+          render={(controlsVisible) => (
+            <TopBar
+              profile={currentProfile}
+              currentPage={currentPage}
+              onNavigate={goTo}
+              onSwitchProfile={handleSwitchProfile}
+              isPlaylist={isPlaylist}
+              updateAvailable={update?.updateAvailable}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              onSearchSubmit={() => navigate('search')}
+              controlsVisible={controlsVisible}
+            />
+          )}
         />
       )}
 
@@ -414,5 +425,6 @@ export const App = () => {
     </ParentalContext.Provider>
     </FavoritesContext.Provider>
     </LivePlayerContext.Provider>
+    </WindowContext.Provider>
   );
 };

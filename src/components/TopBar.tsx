@@ -3,6 +3,7 @@ import { Lock, Unlock, User } from 'lucide-react';
 import { NavIcon } from './NavIcon';
 import { NavTiles, PageType } from './NavTiles';
 import { useParental } from './ParentalContext';
+import { WindowControls } from './WindowChrome';
 import logo from '../../assets/kntvlogo.png';
 
 interface TopBarProps {
@@ -15,13 +16,16 @@ interface TopBarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   onSearchSubmit: () => void;
+  // The window buttons fade in while the pointer is near the top
+  controlsVisible: boolean;
 }
 
 const iconButtonClass =
-  'h-10 px-3 flex items-center justify-center gap-2 rounded-tv-btn bg-tv-btn-secondary border border-tv-btn-secondary-border text-sm text-tv-text ' +
+  'app-no-drag h-10 px-3 flex items-center justify-center gap-2 rounded-tv-btn bg-tv-btn-secondary border border-tv-btn-secondary-border text-sm text-tv-text ' +
   'hover:scale-[1.04] hover:shadow-tv-glow active:scale-[0.98] transition-all duration-200';
 
-// Slim navigation bar for every page except Home (Home shows the large tile row instead)
+// Slim navigation bar for every page except Home (Home shows the large tile row instead).
+// The empty parts of the bar drag the window, since the window has no title bar of its own.
 export const TopBar = ({
   profile,
   currentPage,
@@ -32,6 +36,7 @@ export const TopBar = ({
   searchQuery,
   onSearchChange,
   onSearchSubmit,
+  controlsVisible,
 }: TopBarProps) => {
   const { hasPin, unlocked, lockNow, requestUnlock } = useParental();
   const info = profile.accountInfo;
@@ -44,8 +49,8 @@ export const TopBar = ({
     .join(' · ');
 
   return (
-    <header className="flex items-center gap-4 px-4 py-2 border-b border-tv-surface-border bg-tv-bg">
-      <button onClick={() => onNavigate('home')} className="shrink-0" title="Home" aria-label="Home">
+    <header className="app-drag flex items-center gap-4 px-4 py-2 border-b border-tv-surface-border bg-tv-bg">
+      <button onClick={() => onNavigate('home')} className="app-no-drag shrink-0" title="Home" aria-label="Home">
         <img src={logo} alt="" className="w-10 h-10 object-contain" />
       </button>
 
@@ -68,7 +73,7 @@ export const TopBar = ({
         onKeyDown={(e) => {
           if (e.code === 'Enter' && searchQuery.trim()) onSearchSubmit();
         }}
-        className="w-44 shrink-0 text-sm h-10"
+        className="app-no-drag w-44 shrink-0 text-sm h-10"
       />
 
       {hasPin && (
@@ -85,6 +90,8 @@ export const TopBar = ({
         <NavIcon icon={User} size={18} />
         <span className="hidden 2xl:inline max-w-[8rem] truncate">{profile.name}</span>
       </button>
+
+      <WindowControls visible={controlsVisible} />
     </header>
   );
 };

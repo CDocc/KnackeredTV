@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { VideoPlayer } from './VideoPlayer';
 import { useLivePlayer } from './LivePlayerContext';
+import { useWindow } from './WindowContext';
 
 export interface VodProgressTarget {
   type: 'movie' | 'episode';
@@ -48,8 +49,10 @@ export const VodPlayer = ({ url, title, startTime = 0, progress, onClose }: VodP
     stopLive();
   }, []);
 
+  const { covered } = useWindow();
+
   return (
-    <div className="w-full h-full">
+    <div className={covered ? 'fixed inset-0 z-40 bg-black' : 'w-full h-full'}>
       <VideoPlayer
         streamUrl={url}
         title={title}

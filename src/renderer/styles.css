@@ -11,6 +11,7 @@
 /* For inline styles that cannot use Tailwind classes */
 :root {
   --tv-accent: theme('colors.tv.accent');
+  accent-color: theme('colors.tv.accent');
 }
 
 html,
@@ -23,6 +24,15 @@ body,
   -moz-osx-font-smoothing: grayscale;
   background-color: theme('colors.tv.bg');
   color: theme('colors.tv.text');
+}
+
+/* Borderless window: marked areas drag the window, controls inside them must opt out */
+.app-drag {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag {
+  -webkit-app-region: no-drag;
 }
 
 /* Panels and buttons keep the old glass-* class names so existing pages pick up the new look */

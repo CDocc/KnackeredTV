@@ -572,12 +572,32 @@ ipcMain.handle('get-transcode-base', async () =>
   `http://127.0.0.1:${transcodePort || (await startTranscodeServer())}/`
 );
 
+const windowState = () => ({
+  maximized: !!mainWindow?.isMaximized(),
+  fullscreen: !!mainWindow?.isFullScreen(),
+});
+
+ipcMain.handle('window-get-state', () => windowState());
+ipcMain.on('window-minimize', () => mainWindow?.minimize());
+ipcMain.on('window-toggle-maximize', () => {
+  if (!mainWindow) return;
+  // The maximise button doubles as "leave full screen" while in full screen
+  if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
+  else if (mainWindow.isMaximized()) mainWindow.unmaximize();
+  else mainWindow.maximize();
+});
+ipcMain.on('window-close', () => mainWindow?.close());
+ipcMain.on('window-set-fullscreen', (_event, value: boolean) => mainWindow?.setFullScreen(!!value));
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1920,
     height: 1080,
     minWidth: 1200,
     minHeight: 800,
+    // Borderless: the renderer draws its own minimise/maximise/close buttons and drag area
+    frame: false,
+    backgroundColor: '#000000',
     webPreferences: {
       preload: path.join(__dirname, './preload.cjs'),
       nodeIntegration: false,
@@ -594,6 +614,11 @@ function createWindow() {
 
   mainWindow.loadURL(startUrl);
 
+  // The custom title bar mirrors these states (maximise icon, fullscreen layout)
+  const sendWindowState = () => mainWindow?.webContents.send('window-state', windowState());
+  for (const event of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen'] as const) {
+    mainWindow.on(event as any, sendWindowState);
+  }
   const levels = ['verbose', 'info', 'warn', 'error'];
   mainWindow.webContents.on('console-message', (event: any, lvl?: any, msg?: any) => {
     // Newer Electron passes a single details object; older passes positional args

@@ -2,6 +2,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import mpegts from 'mpegts.js';
+import { Maximize, Maximize2, Minimize, Minimize2 } from 'lucide-react';
+import { useWindow } from './WindowContext';
 
 interface VideoPlayerProps {
   streamUrl: string;
@@ -57,7 +59,10 @@ export const VideoPlayer = (props: any) => {
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  // Window-level states: "fill window" covers the whole window, "full screen" is the real Windows full screen
+  const win = useWindow();
+  const isFullscreen = win.fullscreen;
+  const isFilled = win.filled;
   const [isPiP, setIsPiP] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -430,10 +435,7 @@ const [behindSeconds, setBehindSeconds] = useState(0);
       resumedRef.current = true;
     };
 
-    const onFullscreenChange = () => setIsFullscreen(document.fullscreenElement === containerRef.current);
-
     if (!isMini) containerRef.current?.focus();
-    document.addEventListener('fullscreenchange', onFullscreenChange);
     video.addEventListener('play', onPlay);
     video.addEventListener('pause', onPause);
     video.addEventListener('timeupdate', onTime);
@@ -442,7 +444,6 @@ const [behindSeconds, setBehindSeconds] = useState(0);
     video.addEventListener('loadedmetadata', onLoadedMetadata);
     return () => {
       clearInterval(audioTimer);
-      document.removeEventListener('fullscreenchange', onFullscreenChange);
       video.removeEventListener('play', onPlay);
       video.removeEventListener('pause', onPause);
       video.removeEventListener('timeupdate', onTime);
@@ -697,24 +698,14 @@ const [behindSeconds, setBehindSeconds] = useState(0);
     }
   };
 
-  const toggleFullscreen = async () => {
-    if (!containerRef.current) return;
+  const toggleFullscreen = () => win.toggleFullscreen();
+  const toggleFill = () => win.toggleFilled();
 
-    try {
-      if (!isFullscreen) {
-        if (containerRef.current.requestFullscreen) {
-          await containerRef.current.requestFullscreen();
-          setIsFullscreen(true);
-        }
-      } else {
-        if (document.fullscreenElement) {
-          await document.exitFullscreen();
-          setIsFullscreen(false);
-        }
-      }
-    } catch (err) {
-      console.error('Fullscreen error:', err);
-    }
+  // Double-clicking the video does what Settings says (fill the window, or real full screen); the
+  // control panels are excluded so double-clicking their buttons and sliders does nothing extra
+  const handleDoubleClick = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('button, input, select, a, [data-no-dblclick]')) return;
+    win.videoDoubleClick();
   };
 
   const togglePiP = async () => {
@@ -789,6 +780,10 @@ const [behindSeconds, setBehindSeconds] = useState(0);
         e.preventDefault();
         toggleFullscreen();
         break;
+      case 'KeyT':
+        e.preventDefault();
+        toggleFill();
+        break;
       case 'KeyP':
         e.preventDefault();
         togglePiP();
@@ -817,8 +812,11 @@ const [behindSeconds, setBehindSeconds] = useState(0);
         flashVolume();
         break;
       case 'Escape':
-        if (document.fullscreenElement) {
-          document.exitFullscreen();
+        // One step back at a time: full screen, then fill window, then the usual minimise or close
+        if (win.fullscreen) {
+          win.setFullscreen(false);
+        } else if (win.filled) {
+          win.setFilled(false);
         } else if (onMinimize) {
           onMinimize();
         } else {
@@ -839,13 +837,23 @@ const [behindSeconds, setBehindSeconds] = useState(0);
     if (!isMini) containerRef.current?.focus();
   };
 
-  // Entering mini leaves fullscreen; expanding takes keyboard focus back
+  // Shrinking to the mini player stops covering the window; expanding takes keyboard focus back
   useEffect(() => {
     if (isMini) {
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      win.setFilled(false);
     } else {
       containerRef.current?.focus();
     }
+  }, [isMini]);
+
+  // Closing the player always releases the window it was covering
+  useEffect(() => () => win.setFilled(false), []);
+
+  // Tells the app a full-size player is open, so full screen and fill window cover the top bar too
+  useEffect(() => {
+    if (isMini) return;
+    win.setWatching(true);
+    return () => win.setWatching(false);
   }, [isMini]);
 
   const formatTime = (seconds: number) => {
@@ -872,7 +880,7 @@ const [behindSeconds, setBehindSeconds] = useState(0);
       onMouseUp={refocus}
       onKeyDown={handleKeyDown}
       onWheel={handleWheel}
-      onDoubleClick={isMini ? onExpand : undefined}
+      onDoubleClick={isMini ? onExpand : handleDoubleClick}
       tabIndex={0}
     >
       <video
@@ -972,7 +980,7 @@ const [behindSeconds, setBehindSeconds] = useState(0);
         onMouseMove={handleMouseMove}
       >
         {/* Top Bar */}
-        <div className={`bg-black/70 m-4 p-4 rounded-lg ${controlsVisible ? 'pointer-events-auto' : ''}`}>
+        <div data-no-dblclick className={`bg-black/70 m-4 p-4 rounded-lg ${controlsVisible ? 'pointer-events-auto' : ''}`}>
           <div className="flex items-center justify-between">
             <h3 className="text-white font-medium flex items-center gap-3">
               {title || 'Video Player'}
@@ -1023,7 +1031,7 @@ const [behindSeconds, setBehindSeconds] = useState(0);
         </div>
 
         {/* Bottom Controls */}
-        <div className={`bg-black/70 m-4 p-4 rounded-lg ${controlsVisible ? 'pointer-events-auto' : ''}`}>
+        <div data-no-dblclick className={`bg-black/70 m-4 p-4 rounded-lg ${controlsVisible ? 'pointer-events-auto' : ''}`}>
           {/* Progress Bar (not meaningful for live streams) */}
           {!isLive && (
             <div className="mb-4">
@@ -1178,11 +1186,19 @@ const [behindSeconds, setBehindSeconds] = useState(0);
               </button>
 
               <button
+                onClick={toggleFill}
+                className="glass-button flex items-center justify-center w-10 h-10 p-0"
+                title={isFilled ? 'Back to the page (T)' : 'Fill the window (T)'}
+              >
+                {isFilled ? <Minimize2 size={18} className="shrink-0" /> : <Maximize2 size={18} className="shrink-0" />}
+              </button>
+
+              <button
                 onClick={toggleFullscreen}
                 className="glass-button flex items-center justify-center w-10 h-10 p-0"
-                title="Fullscreen (F)"
+                title={isFullscreen ? 'Exit full screen (F)' : 'Full screen (F)'}
               >
-                {isFullscreen ? '⛶' : '⛶'}
+                {isFullscreen ? <Minimize size={18} className="shrink-0" /> : <Maximize size={18} className="shrink-0" />}
               </button>
             </div>
           </div>
@@ -1193,7 +1209,7 @@ const [behindSeconds, setBehindSeconds] = useState(0);
       {/* Keyboard Shortcuts Help */}
       {!isMini && controlsVisible && (
         <div className="absolute bottom-1 left-4 text-xs text-white/30 pointer-events-none">
-          Space/K: Play/Pause | F: Fullscreen | P: PiP | M: Mute | ↑↓: Volume
+          Space/K: Play/Pause | F: Full screen | T: Fill window | P: PiP | M: Mute | ↑↓: Volume
           {!isLive && ' | ←→: Seek'}
           {isLive && ' | PgUp/PgDn: Channel | 0-9: Go to number | Backspace: Last channel'} | Esc: {onMinimize ? 'Minimize' : 'Close'}
         </div>

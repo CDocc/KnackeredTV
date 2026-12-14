@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ParentalSettings } from '../components/ParentalSettings';
+import { useWindow } from '../components/WindowContext';
 import type { ReleaseInfo, UpdateCheck } from '../utils/updates';
 
 interface SettingsProps {
@@ -35,6 +36,7 @@ const ReleaseBlock = ({ release }: { release: ReleaseInfo }) => (
 
 export const Settings = (props: SettingsProps) => {
   const { profile, onLogout, update, checkingUpdate, onCheckUpdates } = props;
+  const win = useWindow();
   const [appVersion, setAppVersion] = useState('');
   useEffect(() => {
     window.electron.ipcRenderer.invoke('get-app-version').then(setAppVersion);
@@ -185,6 +187,27 @@ export const Settings = (props: SettingsProps) => {
                 />
                 <p className="text-sm text-white/40 mt-2">
                   Larger buffer = more stable playback but higher latency
+                </p>
+              </div>
+
+              <div className="glass-card p-4 rounded-lg border border-white/10">
+                <label className="font-medium block mb-2 text-white">Double-click on the video</label>
+                <div className="flex gap-2">
+                  {([
+                    ['fill', 'Fill the window'],
+                    ['fullscreen', 'Full screen'],
+                  ] as const).map(([value, label]) => (
+                    <button
+                      key={value}
+                      onClick={() => win.setDoubleClickAction(value)}
+                      className={`glass-button ${win.doubleClickAction === value ? 'btn-primary' : ''}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-sm text-white/40 mt-2">
+                  The player bar has separate buttons for both, and the top bar stays reachable by moving the mouse to the top edge
                 </p>
               </div>
             </div>

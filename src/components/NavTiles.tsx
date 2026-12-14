@@ -48,7 +48,7 @@ export const NavTiles = ({ current, onNavigate, isPlaylist, updateAvailable, var
             key={item.id}
             onClick={() => onNavigate(item.id)}
             title={item.label}
-            className={`relative flex items-center justify-center min-w-0 border rounded-tv-tile font-medium whitespace-nowrap
+            className={`app-no-drag relative flex items-center justify-center min-w-0 border rounded-tv-tile font-medium whitespace-nowrap
               transition-all duration-200 hover:scale-[1.04] hover:border-tv-accent hover:shadow-tv-glow active:scale-[0.98]
               focus-visible:scale-[1.04]
               ${large ? 'flex-1 h-[76px] gap-3 text-[19px]' : 'h-11 px-3 gap-2 text-sm'}
