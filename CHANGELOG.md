@@ -4,6 +4,21 @@ Each release's section is shown inside the apps (Settings > Updates), so write i
 When you tag `vX.Y.Z`, the release workflow publishes the `## X.Y.Z` section below as the release notes.
 Keep the version in `package.json` and `android/app/build.gradle` in step with the tag.
 
+## 0.4.0
+
+### New
+- A new look across the app: a dark design with a purple accent, the Roboto typeface, rounded panels and a glowing highlight on whatever you hover over or select with the keyboard or a remote
+- A Home screen is now the first thing you see. It has a rotating featured-movie banner, the time and date, shortcut tiles, Continue Watching and a Trending Now row
+- A slim top bar replaces the sidebar on every other page, with the same tiles plus search, the PIN lock and switching profiles
+- Cleaner purple icons, buttons, progress bars and dialogs everywhere, including the video player controls
+
+### Android
+- The Android app has the same new look and a Home screen with the featured banner, tiles, Continue Watching and Trending Now
+- The sidebar is replaced by a top bar that shows icons only on phones and icons with names on larger screens
+
+### Fixed
+- `npm run dev` now works on Windows
+
 ## 0.3.1
 
 ### Fixed

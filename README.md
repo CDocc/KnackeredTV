@@ -19,7 +19,7 @@ An early native Android app for phones and Android TV is also in `android/`. It 
   - Star any channel, movie or series; everything lives on the Favorites page, split into Live TV / Movies / Series
   - Favorites are stored per profile
 - **Global search**
-  - Search all live channels, movies and series at once from the sidebar box or with `Ctrl+K`
+  - Search all live channels, movies and series at once from the search box in the top bar or with `Ctrl+K`
   - The full catalogue is loaded once per session, so results appear instantly as you type
   - Multi-word matching, with names that start with your query ranked first; favorite or open results straight from the list
 - **Channel zapping, audio and subtitles, EPG**
@@ -38,7 +38,7 @@ An early native Android app for phones and Android TV is also in `android/`. It 
   - Note: every screen opens its own connection, so accounts with a low connection limit may only support one or two
 - **Parental controls**
   - Set a 4 to 8 digit PIN per profile in **Settings** and lock any Live TV, Movies or Series category (🔒 buttons appear beside categories once the PIN is entered)
-  - Locked categories are hidden from browsing, search, favorites and multi-view until unlocked; use "Lock now" in the sidebar to re-lock
+  - Locked categories are hidden from browsing, search, favorites and multi-view until unlocked; use the lock button in the top bar to re-lock
   - "Auto-lock adult categories" locks categories with names like Adult/XXX/18+
   - The PIN is stored salted and hashed. This is family-level protection, not a hard security boundary
 - **Player**
@@ -46,7 +46,7 @@ An early native Android app for phones and Android TV is also in `android/`. It 
   - **Automatic audio conversion**: movies in MKV, AVI and similar containers often use AC3, E-AC3 or DTS audio that Chromium cannot decode. KnackeredTV transparently converts the audio to AAC with a bundled ffmpeg, keeping the video untouched where possible
   - Volume bar with persistence, mute, mouse-wheel volume, fullscreen and Picture-in-Picture
   - Screen sharing friendly: the window keeps rendering when it is covered, so Discord streams do not go black
-- **Profiles**: save several IPTV servers and switch between them from the sidebar; passwords are stored encrypted in a local SQLite database
+- **Profiles**: save several IPTV servers and switch between them from the top bar; passwords are stored encrypted in a local SQLite database
 - **M3U playlists**: besides Xtream logins, add the free [iptv-org](https://github.com/iptv-org/iptv) channel lists (worldwide, by category, country or language) as a public playlist, or your own private playlist URL / local `.m3u` file. Playlist profiles get Live TV, favorites, search, multi-view and recording (no Movies, Series, guide or catch-up)
 
 ## Keyboard shortcuts
@@ -105,8 +105,8 @@ Installed builds write their log to `%APPDATA%\knackeredtv\logs\app.log` (creden
 Releases are built by GitHub Actions. Add a `## X.Y.Z` section to `CHANGELOG.md`, set the new version in `package.json` (and `versionName`/`versionCode` in `android/app/build.gradle`), commit, then tag and push:
 
 ```bash
-git tag v0.3.1
-git push origin v0.3.1
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 The workflow in `.github/workflows/release.yml` builds on Windows and attaches the installer and portable exe to a new GitHub Release, then a second job builds the Android APK (`KnackeredTV-Android-<version>.apk`) and attaches it too. The tag must match `versionName` in `android/app/build.gradle` or the Android job fails. The matching `CHANGELOG.md` section becomes the release notes.
@@ -117,7 +117,7 @@ Both apps read the latest GitHub Releases on start-up and from **Settings > Upda
 
 ## Android development
 
-The Android app is a separate native app; building it does not change the Windows version. It runs in landscape and mirrors the desktop design: a sidebar with **Live TV, Movies, Series, Favorites, Search and Settings**, glass panels, category lists and poster grids. It supports Xtream logins, public iptv-org playlists, private M3U URLs or files, multiple profiles, favorites, sort and reload on Movies and Series, continue watching, and Media3/ExoPlayer playback. Going back from full screen keeps the video playing in a **mini player** in the corner (tap it to expand, ✕ to close), and the full-screen player has a **screen size** option (Fit, Zoom, Stretch, 16:9, 4:3) that is remembered. The picture can extend behind a camera cutout. It is designed for both touch and TV remotes, but device and stream compatibility must be tested. The guide (EPG), catch-up, recording, multi-view, parental controls and audio/subtitle track selection are not yet available on Android, and AC3/E-AC3 audio depends on what your device can decode (there is no bundled ffmpeg). Android and Windows profiles and favorites are stored separately and do not sync.
+The Android app is a separate native app; building it does not change the Windows version. It runs in landscape and mirrors the desktop design: a **Home screen** with a featured-movie banner, shortcut tiles, Continue Watching and Trending Now, then a slim top bar with **Live, Movies, Series, Favorites, Search and Settings** on every other page, dark purple panels, Roboto, category lists and poster grids. It supports Xtream logins, public iptv-org playlists, private M3U URLs or files, multiple profiles, favorites, sort and reload on Movies and Series, continue watching, and Media3/ExoPlayer playback. Going back from full screen keeps the video playing in a **mini player** in the corner (tap it to expand, ✕ to close), and the full-screen player has a **screen size** option (Fit, Zoom, Stretch, 16:9, 4:3) that is remembered. The picture can extend behind a camera cutout. It is designed for both touch and TV remotes, but device and stream compatibility must be tested. The guide (EPG), catch-up, recording, multi-view, parental controls and audio/subtitle track selection are not yet available on Android, and AC3/E-AC3 audio depends on what your device can decode (there is no bundled ffmpeg). Android and Windows profiles and favorites are stored separately and do not sync.
 
 Install Android Studio with the Android SDK Platform 35 and Build Tools 35.0.0, and use JDK 17. On Windows, from the repository root:
 
