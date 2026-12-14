@@ -155,8 +155,7 @@ public final class LoginActivity extends Activity {
     }
 
     private TextView label(String text) {
-        TextView view = Ui.text(this, text, 14, Ui.WHITE, false);
-        view.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        TextView view = Ui.text(this, text, 14, Ui.WHITE, true);
         view.setPadding(0, Ui.dp(this, Ui.compact(this) ? 4 : 8), 0, Ui.dp(this, Ui.compact(this) ? 4 : 6));
         return view;
     }

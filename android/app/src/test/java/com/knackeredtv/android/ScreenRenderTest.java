@@ -85,6 +85,8 @@ public class ScreenRenderTest {
         Context app = ApplicationProvider.getApplicationContext();
         fakeSession(app, true);
         HomeActivity home = Robolectric.buildActivity(HomeActivity.class).setup().get();
+        shot(home, "phone_home");
+        home.select("live");
         shot(home, "phone_live");
         home.select("movies");
         shot(home, "phone_movies");
@@ -105,6 +107,8 @@ public class ScreenRenderTest {
         Context app = ApplicationProvider.getApplicationContext();
         fakeSession(app, true);
         HomeActivity home = Robolectric.buildActivity(HomeActivity.class).setup().get();
+        shot(home, "home_home");
+        home.select("live");
         shot(home, "home_live");
         for (String page : new String[]{"movies", "series", "favorites", "search", "settings"}) {
             home.select(page);

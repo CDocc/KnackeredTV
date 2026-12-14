@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The desktop app's tv-* design tokens (see DESIGN.md). Use these instead of hard-coded colours. -->
+<resources>
+    <color name="tv_bg">#000000</color>
+    <color name="tv_surface_top">#120E1B</color>
+    <color name="tv_surface_bottom">#06040B</color>
+    <color name="tv_surface_border">#15131C</color>
+    <color name="tv_tile">#0B0910</color>
+    <color name="tv_tile_border">#191919</color>
+    <color name="tv_pill">#232129</color>
+    <color name="tv_pill_dark">#1B1820</color>
+    <color name="tv_btn_secondary">#27242B</color>
+    <color name="tv_btn_secondary_border">#6B6970</color>
+    <color name="tv_text">#F4F4F4</color>
+    <color name="tv_muted">#A8A6AD</color>
+    <color name="tv_accent">#A839D0</color>
+    <color name="tv_accent_soft">#33A839D0</color>
+    <color name="tv_from">#8539F3</color>
+    <color name="tv_to">#A438D0</color>
+    <color name="tv_star">#F4B82C</color>
+    <color name="tv_icon_blue">#228AFE</color>
+    <color name="tv_progress_from">#A13CE8</color>
+    <color name="tv_progress_to">#6630D5</color>
+</resources>

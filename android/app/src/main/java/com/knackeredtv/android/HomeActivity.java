@@ -8,9 +8,9 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.annotation.OptIn;
 import androidx.media3.common.util.UnstableApi;
@@ -21,12 +21,13 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** The signed-in shell: a sidebar like the desktop app plus the selected page. */
+/** The signed-in shell: a Home screen with shortcut tiles, plus a slim top bar of the same tiles on every other page. */
 @OptIn(markerClass = UnstableApi.class)
 public final class HomeActivity extends Activity {
     private final Map<String, Page> pages = new HashMap<>();
     private final Map<String, LinearLayout> navItems = new LinkedHashMap<>();
     private FrameLayout pageHost, overlayHost;
+    private LinearLayout topBar;
     private String current;
 
     @Override protected void onCreate(Bundle state) {
@@ -38,139 +39,76 @@ public final class HomeActivity extends Activity {
             return;
         }
         FrameLayout root = new FrameLayout(this);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
         int margin = Ui.dp(this, Ui.compact(this) ? 10 : 16);
-        root.addView(row, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(column, new FrameLayout.LayoutParams(-1, -1));
         Ui.applyInsets(root, margin);
 
-        row.addView(buildSidebar(), new LinearLayout.LayoutParams(sidebarWidth(), -1));
+        topBar = buildTopBar();
+        column.addView(topBar, Ui.margins(new LinearLayout.LayoutParams(-1, -2), 0, 0, 0, Ui.dp(this, Ui.compact(this) ? 8 : 12)));
         FrameLayout content = new FrameLayout(this);
         pageHost = new FrameLayout(this);
         overlayHost = new FrameLayout(this);
         content.addView(pageHost, new FrameLayout.LayoutParams(-1, -1));
         content.addView(overlayHost, new FrameLayout.LayoutParams(-1, -1));
-        row.addView(content, Ui.margins(new LinearLayout.LayoutParams(0, -1, 1), margin, 0, 0, 0));
+        column.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
         buildMini(root);
         setContentView(root);
-        select("live");
+        select("home");
         if (UpdateChecker.last != null) showUpdateBadge();
         else Session.run(this, () -> UpdateChecker.check(UpdateChecker.currentVersion(this)), r -> showUpdateBadge(), null);
     }
 
     /** Marks the Settings entry when a newer release is out; the change log is on the Settings page. */
     void showUpdateBadge() {
+        if (UpdateChecker.last == null) return;
+        boolean available = UpdateChecker.last.updateAvailable();
         LinearLayout item = navItems.get("settings");
-        if (item == null || UpdateChecker.last == null) return;
-        ((TextView) item.getChildAt(1)).setText(UpdateChecker.last.updateAvailable() ? "Settings  ● Update" : "Settings");
+        if (item != null) NavTiles.setLabel(item, available ? "Settings  ● Update" : "Settings");
+        Page home = pages.get("home");
+        if (home instanceof HomePage) ((HomePage) home).setUpdateBadge(available);
     }
 
-    private int sidebarWidthDp() { return Math.max(176, Math.min(256, Math.round(Ui.widthDp(this) * 0.22f))); }
+    /** Labels only fit beside the icons on wide screens; phones show icons alone. */
+    private boolean topBarLabels() { return Ui.widthDp(this) >= 900; }
 
-    private int sidebarWidth() { return Ui.dp(this, sidebarWidthDp()); }
+    private LinearLayout buildTopBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        int gap = Ui.dp(this, 6);
 
-    private View buildSidebar() {
-        boolean compact = Ui.compact(this);
-        LinearLayout sidebar = Ui.panel(this);
-        int pad = Ui.dp(this, compact ? 10 : 16);
-        sidebar.setPadding(pad, pad, pad, pad);
-
-        LinearLayout brand = new LinearLayout(this);
-        brand.setGravity(Gravity.CENTER_VERTICAL);
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.kn_logo);
-        int logoSize = Ui.dp(this, compact ? 30 : 40);
-        brand.addView(logo, new LinearLayout.LayoutParams(logoSize, logoSize));
-        TextView title = Ui.gradientTitle(this, "KnackeredTV", compact ? 16 : sidebarWidthDp() >= 240 ? 22 : 18);
-        title.setSingleLine(true);
-        title.setPadding(Ui.dp(this, 8), 0, 0, 0);
-        brand.addView(title);
-        sidebar.addView(brand);
+        logo.setFocusable(true);
+        logo.setClickable(true);
+        logo.setContentDescription("Home");
+        logo.setOnClickListener(v -> select("home"));
+        int logoSize = Ui.dp(this, Ui.compact(this) ? 34 : 44);
+        bar.addView(logo, new LinearLayout.LayoutParams(logoSize, logoSize));
 
-        TextView profile = Ui.text(this, Session.profile.name, 12, Ui.WHITE40, false);
-        profile.setSingleLine(true);
-        profile.setEllipsize(TextUtils.TruncateAt.END);
-        profile.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, compact ? 6 : 12));
-        sidebar.addView(profile);
-
-        if (Session.account != null && !compact) sidebar.addView(accountCard());
-
-        LinearLayout nav = new LinearLayout(this);
-        nav.setOrientation(LinearLayout.VERTICAL);
-        addNav(nav, "live", "📺", "Live TV");
-        if (Session.isXtream()) {
-            addNav(nav, "movies", "🎬", "Movies");
-            addNav(nav, "series", "📺", "Series");
+        LinearLayout tiles = new LinearLayout(this);
+        boolean labels = topBarLabels();
+        for (NavTiles.Item item : NavTiles.items(true)) {
+            LinearLayout tile = NavTiles.tile(this, item, false, labels, () -> select(item.id));
+            tiles.addView(tile, Ui.margins(new LinearLayout.LayoutParams(-2, Ui.dp(this, Ui.compact(this) ? 36 : 42)), gap, 0, 0, 0));
+            navItems.put(item.id, tile);
         }
-        addNav(nav, "favorites", "★", "Favorites");
-        addNav(nav, "search", "🔍", "Search");
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(nav);
-        sidebar.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        HorizontalScrollView scroller = new HorizontalScrollView(this);
+        scroller.setHorizontalScrollBarEnabled(false);
+        scroller.addView(tiles);
+        bar.addView(scroller, new LinearLayout.LayoutParams(0, -2, 1));
 
-        View divider = new View(this);
-        divider.setBackgroundColor(0x1AFFFFFF);
-        sidebar.addView(divider, Ui.margins(new LinearLayout.LayoutParams(-1, Ui.dp(this, 1)), 0, Ui.dp(this, 6), 0, Ui.dp(this, 6)));
-
-        LinearLayout bottom = new LinearLayout(this);
-        bottom.setOrientation(LinearLayout.VERTICAL);
-        addNav(bottom, "switch", "👤", "Switch profile");
-        addNav(bottom, "settings", "⚙️", "Settings");
-        sidebar.addView(bottom);
-        return sidebar;
-    }
-
-    private View accountCard() {
-        LinearLayout card = Ui.card(this);
-        int pad = Ui.dp(this, 10);
-        card.setPadding(pad, pad, pad, pad);
-        LinearLayout statusRow = new LinearLayout(this);
-        statusRow.addView(Ui.text(this, "Status:", 12, Ui.WHITE60, false), new LinearLayout.LayoutParams(0, -2, 1));
-        boolean active = Session.account.status.equalsIgnoreCase("active");
-        statusRow.addView(Ui.text(this, Session.account.status, 12, active ? Ui.GREEN : Ui.RED, true));
-        card.addView(statusRow);
-        if (Session.account.expires > 0) {
-            TextView expires = Ui.text(this, "Expires: " + DateFormat.getDateInstance().format(new Date(Session.account.expires * 1000)), 12, Ui.WHITE50, false);
-            expires.setPadding(0, Ui.dp(this, 6), 0, 0);
-            card.addView(expires);
-        }
-        card.setLayoutParams(Ui.margins(new LinearLayout.LayoutParams(-1, -2), 0, 0, 0, Ui.dp(this, 12)));
-        return card;
-    }
-
-    private void addNav(LinearLayout parent, String id, String icon, String label) {
-        boolean compact = Ui.compact(this);
-        LinearLayout item = new LinearLayout(this);
-        item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setBackgroundResource(R.drawable.bg_nav_item);
-        item.setFocusable(true);
-        item.setClickable(true);
-        int h = Ui.dp(this, compact ? 8 : 12), w = Ui.dp(this, 12);
-        item.setPadding(w, h, w, h);
-        TextView glyph = Ui.text(this, icon, compact ? 16 : 18, Ui.WHITE, false);
-        glyph.setGravity(Gravity.CENTER);
-        item.addView(glyph, new LinearLayout.LayoutParams(Ui.dp(this, 26), -2));
-        TextView name = Ui.text(this, label, compact ? 14 : 15, Ui.WHITE70, false);
-        name.setSingleLine(true);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        name.setPadding(Ui.dp(this, 10), 0, 0, 0);
-        item.addView(name);
-        item.setOnClickListener(v -> {
-            if (id.equals("switch")) finish();
-            else select(id);
-        });
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.bottomMargin = Ui.dp(this, 4);
-        parent.addView(item, params);
-        navItems.put(id, item);
+        LinearLayout switcher = NavTiles.tile(this, new NavTiles.Item("switch", R.drawable.ic_user, "Switch profile"), false, labels, this::finish);
+        bar.addView(switcher, Ui.margins(new LinearLayout.LayoutParams(-2, Ui.dp(this, Ui.compact(this) ? 36 : 42)), gap, 0, 0, 0));
+        return bar;
     }
 
     private Page page(String id) {
         Page page = pages.get(id);
         if (page == null) {
             switch (id) {
+                case "home": page = new HomePage(this); break;
                 case "movies": page = new BrowsePage(this, true); break;
                 case "series": page = new BrowsePage(this, false); break;
                 case "favorites": page = new FavoritesPage(this); break;
@@ -190,10 +128,10 @@ public final class HomeActivity extends Activity {
         pageHost.removeAllViews();
         Page page = page(id);
         pageHost.addView(page.view(), new FrameLayout.LayoutParams(-1, -1));
+        // Home carries its own large tile row, so the top bar is only for the other pages
+        topBar.setVisibility("home".equals(id) ? View.GONE : View.VISIBLE);
         for (Map.Entry<String, LinearLayout> entry : navItems.entrySet()) {
-            boolean on = entry.getKey().equals(id);
-            entry.getValue().setSelected(on);
-            ((TextView) entry.getValue().getChildAt(1)).setTextColor(on ? Ui.WHITE : Ui.WHITE70);
+            NavTiles.setSelected(entry.getValue(), entry.getKey().equals(id));
         }
         page.onShow();
     }
@@ -222,8 +160,8 @@ public final class HomeActivity extends Activity {
         }
         Page page = pages.get(current);
         if (page != null && page.onBack()) return;
-        if (!"live".equals(current)) {
-            select("live");
+        if (!"home".equals(current)) {
+            select("home");
             return;
         }
         super.onBackPressed();

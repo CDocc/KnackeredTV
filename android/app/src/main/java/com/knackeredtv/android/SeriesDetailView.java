@@ -127,7 +127,7 @@ final class SeriesDetailView extends DetailView {
             name.setEllipsize(TextUtils.TruncateAt.END);
             text.addView(name);
             String sub = episode.duration + (resumable ? (episode.duration.isEmpty() ? "" : "  ·  ") + "Resume " + HistoryStore.formatTime(saved.position) : "");
-            if (!sub.isEmpty()) text.addView(Ui.text(c, sub, 12, resumable ? Ui.BLUE : Ui.WHITE40, false));
+            if (!sub.isEmpty()) text.addView(Ui.text(c, sub, 12, resumable ? Ui.ACCENT : Ui.WHITE40, false));
             row.addView(text, Ui.margins(new LinearLayout.LayoutParams(0, -2, 1), Ui.dp(c, 12), 0, 0, 0));
             row.setOnClickListener((View v) -> play(episode, resumable ? saved.position : 0));
             episodeList.addView(row, Ui.margins(new LinearLayout.LayoutParams(-1, -2), 0, 0, 0, Ui.dp(c, 8)));

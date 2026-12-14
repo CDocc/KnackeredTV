@@ -26,7 +26,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-/** The desktop app's look (glass panels, blue gradients, focus rings) as small view factories. */
+/** The desktop app's look (dark panels, purple gradients, focus rings) as small view factories. */
 final class Ui {
     static final int WHITE = 0xFFFFFFFF;
     static final int WHITE80 = 0xCCFFFFFF;
@@ -34,12 +34,39 @@ final class Ui {
     static final int WHITE60 = 0x99FFFFFF;
     static final int WHITE50 = 0x80FFFFFF;
     static final int WHITE40 = 0x66FFFFFF;
-    static final int BLUE = 0xFF3B82F6;
-    static final int YELLOW = 0xFFFDE047;
+    // Same values as res/values/colors.xml (tv_*), for code that sets colours directly
+    static final int TEXT = 0xFFF4F4F4;
+    static final int MUTED = 0xFFA8A6AD;
+    static final int ACCENT = 0xFFA839D0;
+    static final int ICON_BLUE = 0xFF228AFE;
+    static final int GRADIENT_FROM = 0xFF8539F3;
+    static final int GRADIENT_TO = 0xFFA438D0;
+    static final int YELLOW = 0xFFF4B82C;
     static final int GREEN = 0xFF4ADE80;
     static final int RED = 0xFFF87171;
 
+    private static Typeface regular, medium, bold;
+
     private Ui() {}
+
+    /** Roboto, bundled in assets/fonts so every phone and TV shows the same typeface. */
+    static synchronized Typeface font(Context c, boolean isBold) {
+        try {
+            if (regular == null) {
+                regular = Typeface.createFromAsset(c.getAssets(), "fonts/Roboto-Regular.ttf");
+                medium = Typeface.createFromAsset(c.getAssets(), "fonts/Roboto-Medium.ttf");
+                bold = Typeface.createFromAsset(c.getAssets(), "fonts/Roboto-Bold.ttf");
+            }
+        } catch (RuntimeException e) {
+            return isBold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;
+        }
+        return isBold ? bold : regular;
+    }
+
+    static synchronized Typeface fontMedium(Context c) {
+        font(c, false);
+        return medium != null ? medium : Typeface.DEFAULT;
+    }
 
     static int dp(Context c, float value) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, c.getResources().getDisplayMetrics()));
@@ -61,15 +88,15 @@ final class Ui {
         view.setText(value);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         view.setTextColor(color);
-        if (bold) view.setTypeface(Typeface.DEFAULT_BOLD);
+        view.setTypeface(font(c, bold));
         return view;
     }
 
-    /** The desktop's cyan to blue gradient title text. */
+    /** The desktop's purple gradient title text. */
     static TextView gradientTitle(Context c, CharSequence value, float sp) {
-        TextView view = text(c, value, sp, 0xFF00D4FF, true);
+        TextView view = text(c, value, sp, GRADIENT_FROM, true);
         float width = view.getPaint().measureText(value.toString());
-        view.getPaint().setShader(new LinearGradient(0, 0, Math.max(1, width), 0, 0xFF00D4FF, 0xFF0099FF, Shader.TileMode.CLAMP));
+        view.getPaint().setShader(new LinearGradient(0, 0, Math.max(1, width), 0, GRADIENT_FROM, GRADIENT_TO, Shader.TileMode.CLAMP));
         return view;
     }
 
@@ -121,8 +148,9 @@ final class Ui {
     static EditText input(Context c, String hint, boolean password) {
         EditText edit = new EditText(c);
         edit.setHint(hint);
-        edit.setHintTextColor(WHITE40);
-        edit.setTextColor(WHITE);
+        edit.setHintTextColor(MUTED);
+        edit.setTextColor(TEXT);
+        edit.setTypeface(font(c, false));
         edit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         edit.setSingleLine(true);
         edit.setBackgroundResource(R.drawable.bg_input);
@@ -135,7 +163,7 @@ final class Ui {
 
     static ProgressBar spinner(Context c) {
         ProgressBar bar = new ProgressBar(c);
-        bar.getIndeterminateDrawable().setColorFilter(BLUE, android.graphics.PorterDuff.Mode.SRC_IN);
+        bar.getIndeterminateDrawable().setColorFilter(ACCENT, android.graphics.PorterDuff.Mode.SRC_IN);
         return bar;
     }
 
