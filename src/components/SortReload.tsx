@@ -14,10 +14,10 @@ export const SortReload = ({ sort, onSort, onReload, loading }: SortReloadProps)
       value={sort}
       onChange={(e) => onSort(e.target.value as SortKey)}
       title="Sort by"
-      className="glass-card px-3 py-3 rounded-lg text-sm border border-white/10 outline-none focus:border-blue-400/50 bg-transparent text-white"
+      className="glass-card px-3 py-3 rounded-lg text-sm border border-white/10 outline-none focus:border-tv-accent bg-transparent text-white"
     >
       {SORT_OPTIONS.map((o) => (
-        <option key={o.key} value={o.key} className="bg-slate-900">
+        <option key={o.key} value={o.key} className="bg-tv-tile">
           {o.label}
         </option>
       ))}

@@ -159,7 +159,7 @@ export const Movies = ({ profile, initialSelected }: MoviesProps) => {
             placeholder="Search movies in this category..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-0 glass-card px-4 py-3 rounded-lg text-sm border border-white/10 focus:border-blue-400/50 outline-none"
+            className="flex-1 min-w-0 glass-card px-4 py-3 rounded-lg text-sm border border-white/10 focus:border-tv-accent outline-none"
           />
           <SortReload sort={sort} onSort={changeSort} onReload={reload} loading={loading} />
         </div>
@@ -277,7 +277,7 @@ const MovieDetail = ({ creds, movie, saved, onBack, onPlay }: MovieDetailProps) 
               {poster ? (
                 <img src={poster} alt={movie.name} className="w-full rounded-xl shadow-2xl" />
               ) : (
-                <div className="aspect-[2/3] rounded-xl bg-gradient-to-br from-blue-500/20 to-purple-500/20" />
+                <div className="aspect-[2/3] rounded-xl bg-tv-panel" />
               )}
             </div>
 
@@ -297,7 +297,7 @@ const MovieDetail = ({ creds, movie, saved, onBack, onPlay }: MovieDetailProps) 
                 {canResume && (
                   <button
                     onClick={() => onPlay(info, saved!.position)}
-                    className="px-6 py-3 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold hover:from-blue-400 hover:to-blue-500 transition-all"
+                    className="px-6 py-3 rounded-lg bg-tv-primary text-white font-semibold hover:brightness-110 transition-all"
                   >
                     ▶ Resume from {formatTime(saved!.position)}
                   </button>
@@ -307,7 +307,7 @@ const MovieDetail = ({ creds, movie, saved, onBack, onPlay }: MovieDetailProps) 
                   className={`px-6 py-3 rounded-lg font-semibold transition-all ${
                     canResume
                       ? 'glass-card border border-white/20 text-white/80 hover:text-white'
-                      : 'bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-400 hover:to-blue-500'
+                      : 'bg-tv-primary text-white hover:brightness-110'
                   }`}
                 >
                   {canResume ? 'Start over' : '▶ Play'}

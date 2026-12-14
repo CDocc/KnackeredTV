@@ -189,7 +189,7 @@ export const Series = ({ profile, initialSelected }: SeriesProps) => {
             placeholder="Search series in this category..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-0 glass-card px-4 py-3 rounded-lg text-sm border border-white/10 focus:border-blue-400/50 outline-none"
+            className="flex-1 min-w-0 glass-card px-4 py-3 rounded-lg text-sm border border-white/10 focus:border-tv-accent outline-none"
           />
           <SortReload sort={sort} onSort={changeSort} onReload={reload} loading={loading} />
         </div>
@@ -327,7 +327,7 @@ const SeriesDetail = ({ profile, creds, series, history, onBack, onPlay }: Serie
               {poster ? (
                 <img src={poster} alt={series.name} className="w-full rounded-xl shadow-2xl" />
               ) : (
-                <div className="aspect-[2/3] rounded-xl bg-gradient-to-br from-blue-500/20 to-purple-500/20" />
+                <div className="aspect-[2/3] rounded-xl bg-tv-panel" />
               )}
             </div>
             <div className="flex-1 min-w-0">
@@ -345,7 +345,7 @@ const SeriesDetail = ({ profile, creds, series, history, onBack, onPlay }: Serie
                   onClick={() =>
                     onPlay(episodeRequest(profile, { ...continueRow.meta, seriesId: series.id }, continueRow.position))
                   }
-                  className="mb-5 px-6 py-3 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold hover:from-blue-400 hover:to-blue-500 transition-all"
+                  className="mb-5 px-6 py-3 rounded-lg bg-tv-primary text-white font-semibold hover:brightness-110 transition-all"
                 >
                   ▶ Continue S{pad(continueRow.meta.season)}E{pad(continueRow.meta.episode)} · {formatTime(continueRow.position)}
                 </button>
@@ -377,7 +377,7 @@ const SeriesDetail = ({ profile, creds, series, history, onBack, onPlay }: Serie
                     onClick={() => setSeason(s)}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                       season === s
-                        ? 'bg-gradient-to-r from-blue-500/60 to-blue-600/40 text-white border border-blue-400/50'
+                        ? 'bg-tv-primary text-white border border-transparent'
                         : 'text-white/70 hover:text-white hover:bg-white/5 border border-transparent'
                     }`}
                   >
@@ -394,9 +394,9 @@ const SeriesDetail = ({ profile, creds, series, history, onBack, onPlay }: Serie
                     <button
                       key={ep.id}
                       onClick={() => play(ep, resumable ? saved!.position : 0)}
-                      className="w-full flex gap-4 items-center p-3 rounded-lg text-left bg-black/20 border border-white/5 hover:border-blue-400/50 hover:bg-white/5 transition-all"
+                      className="w-full flex gap-4 items-center p-3 rounded-lg text-left bg-black/20 border border-white/5 hover:border-tv-accent hover:bg-white/5 transition-all"
                     >
-                      <div className="relative w-36 aspect-video flex-shrink-0 rounded-md overflow-hidden bg-gradient-to-br from-blue-500/20 to-purple-500/20">
+                      <div className="relative w-36 aspect-video flex-shrink-0 rounded-md overflow-hidden bg-tv-panel">
                         {ep.image && (
                           <img
                             src={ep.image}
@@ -407,8 +407,8 @@ const SeriesDetail = ({ profile, creds, series, history, onBack, onPlay }: Serie
                           />
                         )}
                         {resumable && (
-                          <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20">
-                            <div className="h-full bg-blue-400" style={{ width: `${(saved!.position / saved!.duration) * 100}%` }} />
+                          <div className="absolute bottom-0 left-0 right-0 h-1 bg-tv-pill">
+                            <div className="h-full bg-tv-progress" style={{ width: `${(saved!.position / saved!.duration) * 100}%` }} />
                           </div>
                         )}
                       </div>
@@ -419,7 +419,7 @@ const SeriesDetail = ({ profile, creds, series, history, onBack, onPlay }: Serie
                         <div className="text-xs text-white/40 mt-0.5">
                           {ep.duration}
                           {saved?.watched ? <span className="ml-2 text-green-400">✓ Watched</span> : null}
-                          {resumable ? <span className="ml-2 text-blue-300">Resume {formatTime(saved!.position)}</span> : null}
+                          {resumable ? <span className="ml-2 text-tv-accent">Resume {formatTime(saved!.position)}</span> : null}
                         </div>
                         {ep.plot && <p className="text-sm text-white/60 mt-1 line-clamp-2">{ep.plot}</p>}
                       </div>

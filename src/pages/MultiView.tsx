@@ -180,7 +180,7 @@ const MultiViewTile = ({ channel, active, onFocus, onRemove, onExpand }: TilePro
     <div
       onClick={onFocus}
       className={`relative bg-black rounded-lg overflow-hidden border-2 group ${
-        active ? 'border-blue-400' : 'border-white/10'
+        active ? 'border-tv-accent' : 'border-white/10'
       }`}
     >
       <video ref={videoRef} className="w-full h-full object-contain" playsInline muted />
@@ -195,7 +195,7 @@ const MultiViewTile = ({ channel, active, onFocus, onRemove, onExpand }: TilePro
             onExpand();
           }}
           title="Watch full screen"
-          className="opacity-0 group-hover:opacity-100 px-1.5 hover:text-blue-300"
+          className="opacity-0 group-hover:opacity-100 px-1.5 hover:text-tv-accent"
         >
           ⛶
         </button>
@@ -303,7 +303,7 @@ export const MultiView = ({ profile, onExpand }: MultiViewProps) => {
             <button
               key={n}
               onClick={() => setLayout(n)}
-              className={`px-4 py-1.5 ${layout === n ? 'bg-blue-500/40 text-white' : 'text-white/60 hover:bg-white/5'}`}
+              className={`px-4 py-1.5 ${layout === n ? 'bg-tv-primary text-white' : 'text-white/60 hover:bg-white/5'}`}
             >
               {n === 2 ? '2 screens' : '4 screens'}
             </button>
@@ -325,7 +325,7 @@ export const MultiView = ({ profile, onExpand }: MultiViewProps) => {
               <button
                 key={index}
                 onClick={() => setPickerSlot(index)}
-                className="glass-panel rounded-lg border border-dashed border-white/20 text-white/50 hover:text-white hover:border-blue-400/50 flex flex-col items-center justify-center gap-2"
+                className="glass-panel rounded-lg border border-dashed border-white/20 text-white/50 hover:text-white hover:border-tv-accent flex flex-col items-center justify-center gap-2"
               >
                 <span className="text-4xl">＋</span>
                 <span className="text-sm">{id && !loaded ? 'Loading…' : 'Add channel'}</span>
@@ -368,7 +368,7 @@ export const MultiView = ({ profile, onExpand }: MultiViewProps) => {
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Escape' && closePicker()}
               placeholder="Search channels (empty shows favorites)…"
-              className="w-full glass-card px-4 py-2 mb-3 rounded-lg text-sm border border-white/10 outline-none focus:border-blue-400/50"
+              className="w-full glass-card px-4 py-2 mb-3 rounded-lg text-sm border border-white/10 outline-none focus:border-tv-accent"
             />
             <div className="overflow-y-auto space-y-1">
               {pickerResults.length === 0 && (

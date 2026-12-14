@@ -259,7 +259,7 @@ export const LoginScreen = (props: LoginScreenProps) => {
                     setSource(key);
                     setError('');
                   }}
-                  className={`flex-1 py-2 ${source === key ? 'bg-blue-500/40 text-white' : 'text-white/60 hover:bg-white/5'}`}
+                  className={`flex-1 py-2 ${source === key ? 'bg-tv-primary text-white' : 'text-white/60 hover:bg-white/5'}`}
                 >
                   {label}
                 </button>
@@ -328,7 +328,7 @@ export const LoginScreen = (props: LoginScreenProps) => {
                     className="w-full"
                   >
                     {PUBLIC_PLAYLISTS.map((p) => (
-                      <option key={p.url} value={p.url} className="bg-slate-900">
+                      <option key={p.url} value={p.url} className="bg-tv-tile">
                         {p.label}
                       </option>
                     ))}

@@ -884,7 +884,7 @@ const [behindSeconds, setBehindSeconds] = useState(0);
       {isLive && !isMini && banner && !digits && (
         <div className="absolute bottom-28 left-8 z-40 px-5 py-3 rounded-xl bg-black/75 text-white pointer-events-none flex items-center gap-4">
           {props.channelNumber ? (
-            <span className="text-2xl font-bold text-blue-300">{props.channelNumber}</span>
+            <span className="text-2xl font-bold text-tv-accent">{props.channelNumber}</span>
           ) : null}
           <span className="text-lg font-medium">{title}</span>
         </div>
@@ -909,7 +909,7 @@ const [behindSeconds, setBehindSeconds] = useState(0);
             <div className="text-white/70 text-sm mb-4">{error}</div>
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-lg bg-blue-500/50 hover:bg-blue-500/70 text-white transition-colors"
+              className="px-4 py-2 rounded-lg bg-tv-primary hover:brightness-110 text-white transition-colors"
             >
               Close Player
             </button>
@@ -1035,7 +1035,7 @@ const [behindSeconds, setBehindSeconds] = useState(0);
                 onChange={(e) => seekTo(parseFloat(e.target.value))}
                 className="w-full h-1 rounded-full cursor-pointer"
                 style={{
-                  background: `linear-gradient(to right, #00d4ff 0%, #00d4ff ${
+                  background: `linear-gradient(to right, var(--tv-accent) 0%, var(--tv-accent) ${
                     (currentTime / duration) * 100
                   }%, rgba(255,255,255,0.2) ${(currentTime / duration) * 100}%, rgba(255,255,255,0.2) 100%)`,
                 }}
@@ -1096,7 +1096,7 @@ const [behindSeconds, setBehindSeconds] = useState(0);
                   className="w-28 h-1 rounded-full cursor-pointer"
                   style={{
                     padding: 0,
-                    background: `linear-gradient(to right, #00d4ff ${effectiveVolume * 100}%, rgba(255,255,255,0.2) ${
+                    background: `linear-gradient(to right, var(--tv-accent) ${effectiveVolume * 100}%, rgba(255,255,255,0.2) ${
                       effectiveVolume * 100
                     }%)`,
                   }}
@@ -1134,7 +1134,7 @@ const [behindSeconds, setBehindSeconds] = useState(0);
                         <button
                           key={`a${t.index}`}
                           onClick={() => changeTrack('audio', t.index)}
-                          className={`block w-full text-left px-2 py-1 rounded hover:bg-white/10 ${audioIndex === t.index ? 'text-cyan-300' : ''}`}
+                          className={`block w-full text-left px-2 py-1 rounded hover:bg-white/10 ${audioIndex === t.index ? 'text-tv-accent' : ''}`}
                         >
                           {audioIndex === t.index ? '✓ ' : ''}
                           {trackLabel(t, 'Track', t.index)}
@@ -1144,7 +1144,7 @@ const [behindSeconds, setBehindSeconds] = useState(0);
                       {tracks.subs.length > 0 && (
                         <button
                           onClick={() => changeTrack('sub', -1)}
-                          className={`block w-full text-left px-2 py-1 rounded hover:bg-white/10 ${subIndex === -1 ? 'text-cyan-300' : ''}`}
+                          className={`block w-full text-left px-2 py-1 rounded hover:bg-white/10 ${subIndex === -1 ? 'text-tv-accent' : ''}`}
                         >
                           {subIndex === -1 ? '✓ ' : ''}Off
                         </button>
@@ -1154,7 +1154,7 @@ const [behindSeconds, setBehindSeconds] = useState(0);
                           <button
                             key={`s${t.index}`}
                             onClick={() => changeTrack('sub', t.index)}
-                            className={`block w-full text-left px-2 py-1 rounded hover:bg-white/10 ${subIndex === t.index ? 'text-cyan-300' : ''}`}
+                            className={`block w-full text-left px-2 py-1 rounded hover:bg-white/10 ${subIndex === t.index ? 'text-tv-accent' : ''}`}
                           >
                             {subIndex === t.index ? '✓ ' : ''}
                             {trackLabel(t, 'Subtitle', t.index)}

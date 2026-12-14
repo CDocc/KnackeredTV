@@ -201,7 +201,7 @@ export const Settings = (props: SettingsProps) => {
                 onChange={(e) =>
                   handleSettingChange('userAgent', e.target.value)
                 }
-                className="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-white placeholder-white/30 focus:outline-none focus:border-blue-400/50"
+                className="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-white placeholder-white/30 focus:outline-none focus:border-tv-accent"
                 placeholder="User-Agent string"
               />
               <p className="text-sm text-white/40 mt-2">

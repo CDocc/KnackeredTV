@@ -31,7 +31,7 @@ export const Favorites = ({ onOpen }: FavoritesProps) => {
               onClick={() => setTab(kind)}
               className={`px-5 py-2.5 rounded-lg font-medium transition-all border ${
                 tab === kind
-                  ? 'bg-gradient-to-r from-blue-500/60 to-blue-600/40 text-white border-blue-400/50'
+                  ? 'bg-tv-primary text-white border-transparent'
                   : 'text-white/70 hover:text-white hover:bg-white/5 border-transparent'
               }`}
             >
@@ -52,7 +52,7 @@ export const Favorites = ({ onOpen }: FavoritesProps) => {
             {items.map((f) => (
               <div
                 key={f.itemId}
-                className="group relative rounded-lg overflow-hidden bg-black/30 border border-white/10 hover:border-blue-400/50 transition-colors"
+                className="group relative rounded-lg overflow-hidden bg-black/30 border border-white/10 hover:border-tv-accent transition-colors"
               >
                 <button onClick={() => onOpen('live', f.data)} className="block w-full text-left">
                   <div className="relative w-full aspect-video bg-black/50 overflow-hidden">
@@ -67,7 +67,7 @@ export const Favorites = ({ onOpen }: FavoritesProps) => {
                         }}
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500/20 to-purple-500/20">
+                      <div className="w-full h-full flex items-center justify-center bg-tv-panel">
                         <span className="text-3xl text-white/20">📺</span>
                       </div>
                     )}

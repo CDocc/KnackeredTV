@@ -19,11 +19,12 @@ export const PosterCard = ({ title, image, subtitle, rating, progress, favorite,
     <div className="relative group/card">
     <button
       onClick={onClick}
-      className="group w-full text-left rounded-xl overflow-hidden bg-black/30 border border-white/10
-        hover:border-blue-400/60 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/10
-        transition-all duration-200 focus:outline-none focus:border-blue-400"
+      className="group w-full text-left rounded-tv-poster overflow-hidden bg-tv-tile border border-tv-tile-border
+        hover:border-tv-accent hover:scale-[1.04] hover:shadow-tv-glow active:scale-[0.98]
+        focus-visible:border-tv-accent focus-visible:scale-[1.04]
+        transition-all duration-200"
     >
-      <div className="relative aspect-[2/3] bg-gradient-to-br from-blue-500/20 to-purple-500/20 overflow-hidden">
+      <div className="relative aspect-[2/3] bg-tv-panel overflow-hidden">
         {showImage ? (
           <img
             src={image}
@@ -33,13 +34,13 @@ export const PosterCard = ({ title, image, subtitle, rating, progress, favorite,
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-4xl font-bold text-white/30">
+          <div className="w-full h-full flex items-center justify-center text-4xl font-bold text-tv-muted/40">
             {title.trim().charAt(0).toUpperCase() || '?'}
           </div>
         )}
 
         {rating ? (
-          <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/70 text-yellow-300 text-xs font-semibold">
+          <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-full bg-tv-pill/90 text-tv-star text-xs font-semibold">
             ★ {rating.toFixed(1)}
           </div>
         ) : null}
@@ -51,15 +52,15 @@ export const PosterCard = ({ title, image, subtitle, rating, progress, favorite,
         </div>
 
         {progress ? (
-          <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20">
-            <div className="h-full bg-blue-400" style={{ width: `${Math.min(100, progress * 100)}%` }} />
+          <div className="absolute bottom-0 left-0 right-0 h-1 bg-tv-pill">
+            <div className="h-full bg-tv-progress" style={{ width: `${Math.min(100, progress * 100)}%` }} />
           </div>
         ) : null}
       </div>
 
       <div className="p-2.5">
-        <div className="text-sm font-medium text-white truncate" title={title}>{title}</div>
-        {subtitle ? <div className="text-xs text-white/50 truncate mt-0.5">{subtitle}</div> : null}
+        <div className="text-sm font-medium text-tv-text truncate" title={title}>{title}</div>
+        {subtitle ? <div className="text-xs text-tv-muted truncate mt-0.5">{subtitle}</div> : null}
       </div>
     </button>
     {onToggleFavorite && (
@@ -68,8 +69,8 @@ export const PosterCard = ({ title, image, subtitle, rating, progress, favorite,
           e.stopPropagation();
           onToggleFavorite();
         }}
-        className={`absolute top-2 left-2 z-10 w-8 h-8 rounded-full bg-black/70 text-lg flex items-center justify-center
-          transition-all hover:scale-110 ${favorite ? 'text-yellow-300' : 'text-white/70 opacity-0 group-hover/card:opacity-100'}`}
+        className={`absolute top-2 left-2 z-10 w-8 h-8 rounded-full bg-tv-pill/90 text-lg flex items-center justify-center
+          transition-all hover:scale-110 ${favorite ? 'text-tv-star' : 'text-tv-muted opacity-0 group-hover/card:opacity-100'}`}
         title={favorite ? 'Remove from favorites' : 'Add to favorites'}
       >
         {favorite ? '★' : '☆'}

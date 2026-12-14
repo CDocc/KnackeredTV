@@ -185,14 +185,14 @@ export const LiveTV = ({ profile }: LiveTVProps) => {
             placeholder="Search channels..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="flex-1 glass-card px-4 py-3 rounded-lg text-sm border border-white/10 focus:border-blue-400/50 outline-none"
+            className="flex-1 glass-card px-4 py-3 rounded-lg text-sm border border-white/10 focus:border-tv-accent outline-none"
           />
           <div className="flex rounded-lg overflow-hidden border border-white/10 text-sm">
             {(['grid', 'guide'] as const).map((mode) => (
               <button
                 key={mode}
                 onClick={() => changeView(mode)}
-                className={`px-4 ${view === mode ? 'bg-blue-500/40 text-white' : 'text-white/60 hover:bg-white/5'}`}
+                className={`px-4 py-2 ${view === mode ? 'bg-tv-primary text-white' : 'text-white/60 hover:bg-white/5'} rounded-lg transition-colors duration-200`}
               >
                 {mode === 'grid' ? 'Grid' : 'Guide'}
               </button>
@@ -243,10 +243,10 @@ export const LiveTV = ({ profile }: LiveTVProps) => {
               {filteredChannels.slice(0, visibleCount).map((channel) => (
                 <div
                   key={channel.id}
-                  className={`group relative rounded-lg overflow-hidden bg-black/30 border transition-colors duration-300 ${
+                  className={`group relative rounded-tv-tile overflow-hidden bg-tv-tile border transition-all duration-200 ${
                     live?.channel.id === channel.id
-                      ? 'border-blue-400 ring-2 ring-blue-400/60'
-                      : 'border-white/10 hover:border-blue-400/50'
+                      ? 'border-tv-accent ring-2 ring-tv-accent/60 shadow-tv-glow'
+                      : 'border-tv-tile-border hover:border-tv-accent hover:shadow-tv-glow'
                   }`}
                 >
                   {/* Channel Preview */}
@@ -266,7 +266,7 @@ export const LiveTV = ({ profile }: LiveTVProps) => {
                         }}
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500/20 to-purple-500/20">
+                      <div className="w-full h-full flex items-center justify-center bg-tv-panel">
                         <span className="text-3xl text-white/20">📺</span>
                       </div>
                     )}
@@ -288,8 +288,8 @@ export const LiveTV = ({ profile }: LiveTVProps) => {
                   </div>
 
                   {/* Channel Info */}
-                  <div className="p-3 bg-gradient-to-t from-black/60 to-black/20">
-                    <h4 className="font-semibold text-sm text-white truncate mb-1">
+                  <div className="p-3 bg-tv-tile">
+                    <h4 className="font-semibold text-sm text-tv-text truncate mb-1">
                       {channel.name}
                     </h4>
                     {(() => {
@@ -299,15 +299,15 @@ export const LiveTV = ({ profile }: LiveTVProps) => {
                       const pct = current ? ((now - current.start) / (current.end - current.start)) * 100 : 0;
                       return (
                         <>
-                          <p className="text-xs text-white/70 truncate" title={current?.description || current?.title}>
+                          <p className="text-xs text-tv-muted truncate" title={current?.description || current?.title}>
                             {current?.title || (entries ? 'No guide data' : '…')}
                           </p>
                           {current && (
-                            <div className="h-1 my-1 rounded bg-white/10 overflow-hidden">
-                              <div className="h-full bg-blue-400" style={{ width: `${Math.min(100, pct)}%` }} />
+                            <div className="h-1 my-1 rounded bg-tv-pill overflow-hidden">
+                              <div className="h-full bg-tv-progress" style={{ width: `${Math.min(100, pct)}%` }} />
                             </div>
                           )}
-                          {next && <p className="text-[11px] text-white/40 truncate">Next: {next.title}</p>}
+                          {next && <p className="text-[11px] text-tv-muted/70 truncate">Next: {next.title}</p>}
                         </>
                       );
                     })()}
@@ -320,7 +320,7 @@ export const LiveTV = ({ profile }: LiveTVProps) => {
                         e.stopPropagation();
                         setCatchUpChannel(channel);
                       }}
-                      className="absolute top-2 left-2 text-xs px-2 py-1 rounded bg-black/60 hover:bg-blue-500/60 text-white drop-shadow-lg"
+                      className="absolute top-2 left-2 text-xs px-2 py-1 rounded bg-black/60 hover:bg-tv-accent/60 text-white drop-shadow-lg"
                       title={`Catch-up TV (last ${channel.archiveDays || '?'} days)`}
                     >
                       ⏪ Catch-up

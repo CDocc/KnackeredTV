@@ -68,7 +68,7 @@ export const Search = ({ profile, query, onQueryChange, onOpen }: SearchProps) =
           {items.length > SECTION_LIMIT && (
             <button
               onClick={() => setExpanded((e) => ({ ...e, [kind]: !e[kind] }))}
-              className="text-sm text-blue-300 hover:text-blue-200"
+              className="text-sm text-tv-accent hover:brightness-125"
             >
               {expanded[kind] ? 'Show less' : 'Show more'}
             </button>
@@ -80,7 +80,7 @@ export const Search = ({ profile, query, onQueryChange, onOpen }: SearchProps) =
             {shown.map((ch) => (
               <div
                 key={ch.id}
-                className="group relative flex items-center gap-3 p-2 pr-10 rounded-lg bg-black/30 border border-white/10 hover:border-blue-400/50 transition-colors"
+                className="group relative flex items-center gap-3 p-2 pr-10 rounded-lg bg-black/30 border border-white/10 hover:border-tv-accent transition-colors"
               >
                 <button onClick={() => onOpen('live', ch)} className="flex items-center gap-3 min-w-0 flex-1 text-left">
                   <div className="w-14 h-14 rounded bg-black/50 flex-shrink-0 overflow-hidden flex items-center justify-center">
@@ -137,7 +137,7 @@ export const Search = ({ profile, query, onQueryChange, onOpen }: SearchProps) =
         placeholder="Search channels, movies and series..."
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
-        className="w-full glass-card px-4 py-3 rounded-lg text-base border border-white/10 focus:border-blue-400/50 outline-none"
+        className="w-full glass-card px-4 py-3 rounded-lg text-base border border-white/10 focus:border-tv-accent outline-none"
       />
 
       <div className="flex-1 glass-panel p-6 rounded-xl overflow-y-auto border border-white/10">

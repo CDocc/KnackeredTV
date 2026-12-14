@@ -50,7 +50,7 @@ export const PinModal = ({ title = 'Enter PIN', onSubmit, onCancel }: PinModalPr
             setError('');
           }}
           onKeyDown={(e) => e.key === 'Enter' && submit()}
-          className="w-full text-center tracking-[0.6em] text-2xl bg-white/5 border border-white/10 rounded px-3 py-2 text-white focus:outline-none focus:border-blue-400/50"
+          className="w-full text-center tracking-[0.6em] text-2xl bg-white/5 border border-white/10 rounded px-3 py-2 text-white focus:outline-none focus:border-tv-accent"
           placeholder="••••"
         />
         <div className="h-5 mt-2 text-sm text-red-300">{error}</div>
@@ -61,7 +61,7 @@ export const PinModal = ({ title = 'Enter PIN', onSubmit, onCancel }: PinModalPr
           <button
             onClick={submit}
             disabled={pin.length < 4 || busy}
-            className="flex-1 py-2 text-sm rounded-lg bg-blue-500/50 hover:bg-blue-500/70 text-white disabled:opacity-40"
+            className="flex-1 py-2 text-sm rounded-lg bg-tv-primary hover:brightness-110 text-white disabled:opacity-40"
           >
             Unlock
           </button>

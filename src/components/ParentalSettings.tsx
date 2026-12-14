@@ -10,7 +10,7 @@ const CATEGORY_CHANNELS: Record<FavoriteKind, string> = {
 };
 
 const field =
-  'bg-white/5 border border-white/10 rounded px-3 py-2 text-sm text-white w-40 focus:outline-none focus:border-blue-400/50';
+  'bg-white/5 border border-white/10 rounded px-3 py-2 text-sm text-white w-40 focus:outline-none focus:border-tv-accent';
 
 export const ParentalSettings = ({ profile }: { profile: any }) => {
   const { hasPin, locked, setPin, removePin, lockCategories } = useParental();
@@ -117,7 +117,7 @@ export const ParentalSettings = ({ profile }: { profile: any }) => {
             <button
               onClick={submit}
               disabled={!ready}
-              className="px-4 py-2 text-sm rounded-lg bg-blue-500/50 hover:bg-blue-500/70 text-white disabled:opacity-40"
+              className="px-4 py-2 text-sm rounded-lg bg-tv-primary hover:brightness-110 text-white disabled:opacity-40"
             >
               {mode === 'remove' ? 'Remove' : 'Save'}
             </button>
@@ -127,7 +127,7 @@ export const ParentalSettings = ({ profile }: { profile: any }) => {
           </div>
         )}
 
-        {message && <p className="text-sm text-blue-200 mt-2">{message}</p>}
+        {message && <p className="text-sm text-tv-accent mt-2">{message}</p>}
         <p className="text-xs text-white/40 mt-2">
           This keeps casual viewers out of locked categories. It is not a hard security boundary.
         </p>

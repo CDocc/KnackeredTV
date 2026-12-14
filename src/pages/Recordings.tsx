@@ -106,7 +106,7 @@ export const Recordings = () => {
             <div className="space-y-2">
               {schedules.map((s) => (
                 <div key={s.id} className="glass-card p-4 rounded-lg border border-white/10 flex items-center gap-4">
-                  <span className={`text-lg ${s.status === 'scheduled' ? 'text-blue-300' : 'text-yellow-400'}`}>
+                  <span className={`text-lg ${s.status === 'scheduled' ? 'text-tv-accent' : 'text-yellow-400'}`}>
                     {s.status === 'scheduled' ? '⏰' : '⚠'}
                   </span>
                   <div className="flex-1 min-w-0">
@@ -145,7 +145,7 @@ export const Recordings = () => {
               <div key={f.file} className="glass-card p-4 rounded-lg border border-white/10 flex items-center gap-4">
                 <button
                   onClick={() => playMedia({ url: f.file, title: f.name })}
-                  className="w-10 h-10 rounded-full bg-blue-500/30 hover:bg-blue-500/50 text-white shrink-0"
+                  className="w-10 h-10 rounded-full bg-tv-accent/30 hover:bg-tv-accent/50 text-white shrink-0"
                   title="Play"
                 >
                   ▶

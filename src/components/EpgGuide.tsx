@@ -76,7 +76,7 @@ export const EpgGuide = ({ channels, epg, now, playingId, onPlay, onScrollNearEn
                 onClick={() => onPlay(channel)}
                 style={{ width: NAME_COL }}
                 className={`sticky left-0 z-10 shrink-0 flex items-center gap-2 px-2 text-left text-sm truncate bg-[#0b1220] hover:bg-[#16203a] ${
-                  playingId === String(channel.id) ? 'text-blue-300' : 'text-white'
+                  playingId === String(channel.id) ? 'text-tv-accent' : 'text-white'
                 }`}
                 title={`Play ${channel.name}`}
               >
@@ -93,7 +93,7 @@ export const EpgGuide = ({ channels, epg, now, playingId, onPlay, onScrollNearEn
                       e.stopPropagation();
                       onCatchUp(channel);
                     }}
-                    className="text-xs px-1.5 py-0.5 rounded bg-white/10 hover:bg-blue-500/50 shrink-0"
+                    className="text-xs px-1.5 py-0.5 rounded bg-white/10 hover:bg-tv-accent/50 shrink-0"
                     title="Catch-up TV"
                   >
                     ⏪
@@ -118,7 +118,7 @@ export const EpgGuide = ({ channels, epg, now, playingId, onPlay, onScrollNearEn
                         scheduled
                           ? 'bg-red-500/20 border-red-400/60 text-white'
                           : live
-                          ? 'bg-blue-500/30 border-blue-400/60 text-white'
+                          ? 'bg-tv-accent/30 border-tv-accent/60 text-white'
                           : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'
                       }`}
                       style={{ left: left + 1, width: Math.max(0, right - left - 2) }}
