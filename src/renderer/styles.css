@@ -8,60 +8,83 @@
   box-sizing: border-box;
 }
 
+/* For inline styles that cannot use Tailwind classes */
+:root {
+  --tv-accent: theme('colors.tv.accent');
+}
+
 html,
 body,
 #root {
   width: 100%;
   height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  font-family: theme('fontFamily.tv');
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: linear-gradient(135deg, #0f0f1e 0%, #1a1a2e 100%);
-  color: #e0e0e0;
+  background-color: theme('colors.tv.bg');
+  color: theme('colors.tv.text');
 }
 
-/* Glassmorphism components */
+/* Panels and buttons keep the old glass-* class names so existing pages pick up the new look */
 .glass-panel {
-  backdrop-filter: blur(16px);
-  background-color: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 1rem;
+  background-image: theme('backgroundImage.tv-panel');
+  border: 1px solid theme('colors.tv.surface-border');
+  border-radius: theme('borderRadius.tv-panel');
 }
 
 .glass-card {
-  backdrop-filter: blur(12px);
-  background-color: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 0.75rem;
+  background-color: theme('colors.tv.tile');
+  border: 1px solid theme('colors.tv.tile-border');
+  border-radius: theme('borderRadius.tv-tile');
 }
 
 .glass-button {
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
-  border-radius: 0.5rem;
-  background-color: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transition: all 0.3s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  border-radius: theme('borderRadius.tv-btn');
+  background-color: theme('colors.tv.btn-secondary');
+  border: 1px solid theme('colors.tv.btn-secondary-border');
+  color: theme('colors.tv.text');
+  transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s;
   font-weight: 500;
   font-size: 0.875rem;
   cursor: pointer;
 }
 
-.glass-button:hover {
-  background-color: rgba(255, 255, 255, 0.2);
-  transform: scale(1.05);
+.glass-button:hover,
+.glass-button:focus-visible {
+  transform: scale(1.04);
+  box-shadow: theme('boxShadow.tv-glow');
 }
 
 .glass-button:active {
-  transform: scale(0.95);
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background-image: theme('backgroundImage.tv-primary');
+  border-color: transparent;
+  color: #fff;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 9999px;
+  background-color: theme('colors.tv.pill');
+  color: theme('colors.tv.text');
+  font-size: 0.75rem;
 }
 
 .gradient-text {
-  background: linear-gradient(135deg, #00d4ff, #0099ff);
+  background-image: theme('backgroundImage.tv-primary');
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -74,17 +97,17 @@ body,
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
+  background: theme('colors.tv.surface-bottom');
   border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: theme('colors.tv.btn-secondary');
   border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: theme('colors.tv.accent');
 }
 
 /* Animations */
@@ -125,32 +148,33 @@ body,
 input,
 textarea,
 select {
-  background-color: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 0.5rem;
+  background-color: theme('colors.tv.pill');
+  border: 1px solid theme('colors.tv.tile-border');
+  border-radius: theme('borderRadius.tv-btn');
   padding-left: 1rem;
   padding-right: 1rem;
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
-  color: white;
+  color: theme('colors.tv.text');
 }
 
 input::placeholder,
 textarea::placeholder,
 select::placeholder {
-  color: rgba(255, 255, 255, 0.4);
+  color: theme('colors.tv.muted');
 }
 
 input:focus,
 textarea:focus,
 select:focus {
   outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+  border-color: theme('colors.tv.accent');
+  box-shadow: theme('boxShadow.tv-glow');
 }
 
-/* Focus visible for accessibility */
-*:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px #3b82f6, 0 0 0 4px rgba(0, 0, 0, 0.5);
+/* Focus ring for keyboard and remote navigation */
+*::focus-visible {
+  outline: 2px solid theme('colors.tv.accent');
+  outline-offset: 2px;
+  box-shadow: theme('boxShadow.tv-glow');
 }

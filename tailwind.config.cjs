@@ -1,3 +1,5 @@
+const tv = require('./tailwind-theme-extend.cjs');
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
@@ -9,13 +11,18 @@ module.exports = {
         'glass-50': 'rgba(255, 255, 255, 0.05)',
         'glass-100': 'rgba(255, 255, 255, 0.10)',
         'glass-200': 'rgba(255, 255, 255, 0.15)',
+        ...tv.colors,
       },
       backdropFilter: {
         'glass': 'blur(16px)',
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+        ...tv.backgroundImage,
       },
+      fontFamily: tv.fontFamily,
+      borderRadius: tv.borderRadius,
+      boxShadow: tv.boxShadow,
       animation: {
         'fade-in': 'fadeIn 0.3s ease-in-out',
         'slide-up': 'slideUp 0.3s ease-out',
