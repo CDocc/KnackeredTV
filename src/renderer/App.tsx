@@ -12,15 +12,22 @@ import { Favorites } from '../pages/Favorites';
 import { Recordings } from '../pages/Recordings';
 import { Search } from '../pages/Search';
 import { MultiView } from '../pages/MultiView';
+import Home from '../pages/Home'; // Changed from import { Home } to import Home
 import { SplashScreen } from '../components/SplashScreen';
-import logo from '../../assets/kntvlogo.png';
 import { FavoritesContext, FavoritesApi, FavoriteKind, FavoriteRow } from '../components/FavoritesContext';
 import { ParentalContext, ParentalApi } from '../components/ParentalContext';
 import { PinModal } from '../components/PinModal';
+import { IconGradientDefs } from '../components/NavIcon';
+import { TopBar } from '../components/TopBar';
+import type { PageType } from '../components/NavTiles';
 import { isM3uProfile } from '../utils/profileKind';
 import './styles.css';
 
-type PageType = 'livetv' | 'multiview' | 'movies' | 'series' | 'favorites' | 'recordings' | 'search' | 'settings';
+// Import Roboto font
+import '@fontsource/roboto/400.css';
+import '@fontsource/roboto/500.css';
+import '@fontsource/roboto/600.css';
+import '@fontsource/roboto/700.css';
 
 interface CurrentProfile {
   id: string;
@@ -33,7 +40,7 @@ interface CurrentProfile {
 
 export const App = () => {
   const [currentProfile, setCurrentProfile] = useState<CurrentProfile | null>(null);
-  const [currentPage, setCurrentPage] = useState<PageType>('livetv');
+  const [currentPage, setCurrentPage] = useState<PageType>('home');
   const [searchQuery, setSearchQuery] = useState('');
   const [live, setLive] = useState<LiveSession | null>(null);
   const [showSplash, setShowSplash] = useState(true);
@@ -42,7 +49,7 @@ export const App = () => {
   const previousRef = useRef<Channel | null>(null);
   const liveRef = useRef<LiveSession | null>(null);
   liveRef.current = live;
-  const currentPageRef = useRef<PageType>('livetv');
+  const currentPageRef = useRef<PageType>('home');
   currentPageRef.current = currentPage;
   const [favoriteRows, setFavoriteRows] = useState<FavoriteRow[]>([]);
   // Item chosen on the Favorites page; the target page opens it directly
@@ -283,7 +290,7 @@ export const App = () => {
 
   const handleLoginSuccess = (profile: CurrentProfile) => {
     setCurrentProfile(profile);
-    setCurrentPage('livetv');
+    setCurrentPage('home');
   };
 
   const handleSwitchProfile = () => {
@@ -292,7 +299,7 @@ export const App = () => {
     setMedia(null);
     setOpenItem(null);
     setSearchQuery('');
-    setCurrentPage('livetv');
+    setCurrentPage('home');
   };
 
   const handleLogout = async () => {
@@ -308,7 +315,7 @@ export const App = () => {
     }
     setCurrentProfile(null);
     setLive(null);
-    setCurrentPage('livetv');
+    setCurrentPage('home');
   };
 
   if (!currentProfile) {
@@ -321,6 +328,10 @@ export const App = () => {
   }
 
   const isPlaylist = isM3uProfile(currentProfile);
+  const goTo = (page: PageType) => {
+    navigate(page);
+    setSearchQuery('');
+  };
 
   return (
     <LivePlayerContext.Provider value={livePlayer}>
@@ -328,128 +339,24 @@ export const App = () => {
     <ParentalContext.Provider value={parentalApi}>
     {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
     {pinPrompt && <PinModal onSubmit={submitPin} onCancel={cancelPin} />}
-    <div className="flex h-screen w-screen bg-gradient-to-br from-black/80 via-slate-950 to-black/90">
-      {/* Sidebar Navigation */}
-      <nav className="w-64 glass-panel m-4 p-5 rounded-xl flex flex-col overflow-hidden border border-white/10">
-        <div className="mb-8">
-          <div className="flex items-center gap-3">
-            <img src={logo} alt="" className="w-10 h-10 object-contain shrink-0" />
-            <h1 className="text-2xl font-bold gradient-text">KnackeredTV</h1>
-          </div>
-          <p className="text-xs text-white/40 mt-1 truncate">{currentProfile.name}</p>
-        </div>
-
-        {/* Account Info */}
-        {currentProfile.accountInfo && (
-          <div className="glass-card p-3 rounded-lg mb-6 text-sm border border-white/10">
-            <div className="flex items-center justify-between">
-              <span className="text-white/60 text-xs">Status:</span>
-              <span className="text-green-400 font-medium text-xs">
-                {currentProfile.accountInfo.status || 'Active'}
-              </span>
-            </div>
-            {currentProfile.accountInfo.exp_date && (
-              <div className="mt-2 text-xs text-white/50">
-                Expires: {new Date(currentProfile.accountInfo.exp_date * 1000).toLocaleDateString()}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Navigation Items */}
-        <div className="space-y-2 flex-1 overflow-y-auto pr-2">
-          {[
-            { id: 'livetv' as PageType, label: 'Live TV', icon: '📺' },
-            { id: 'multiview' as PageType, label: 'Multi-View', icon: '▦' },
-            { id: 'movies' as PageType, label: 'Movies', icon: '🎬' },
-            { id: 'series' as PageType, label: 'Series', icon: '📺' },
-            { id: 'favorites' as PageType, label: 'Favorites', icon: '★' },
-            { id: 'recordings' as PageType, label: 'Recordings', icon: '⏺' },
-            { id: 'search' as PageType, label: 'Search', icon: '🔍' },
-          ]
-            .filter((item) => !(isPlaylist && (item.id === 'movies' || item.id === 'series')))
-            .map((item) => (
-            <button
-              key={item.id}
-              onClick={() => {
-                navigate(item.id);
-                setSearchQuery('');
-              }}
-              className={`w-full text-left px-4 py-3 rounded-lg transition-all font-medium flex items-center gap-3 whitespace-nowrap
-                ${
-                  currentPage === item.id
-                    ? 'bg-gradient-to-r from-blue-500/60 to-blue-600/40 text-white border border-blue-400/50'
-                    : 'text-white/70 hover:text-white hover:bg-white/5 border border-transparent'
-                }`}
-            >
-              <span className="text-lg flex-shrink-0">{item.icon}</span>
-              <span className="truncate">{item.label}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* Separator */}
-        <div className="my-2 border-t border-white/10"></div>
-
-        {/* Search Bar (Global) */}
-        <div className="mb-2 glass-card p-2 rounded-lg border border-white/10">
-          <input
-            type="text"
-            placeholder="Search..."
-            title="Ctrl+K to search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.code === 'Enter' && searchQuery.trim()) {
-                navigate('search');
-              }
-            }}
-            className="w-full text-xs bg-white/5 border border-white/10 rounded px-2 py-1.5 
-              text-white placeholder-white/30 focus:outline-none focus:border-blue-400/50"
-          />
-        </div>
-
-        {parentalApi.hasPin && (
-          <button
-            onClick={() => (unlocked ? parentalApi.lockNow() : parentalApi.requestUnlock())}
-            className="w-full text-left px-4 py-2 mb-1 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/5 border border-transparent flex items-center gap-3"
-            title={unlocked ? 'Re-lock restricted content' : 'Enter PIN to unlock restricted content'}
-          >
-            <span className="text-lg flex-shrink-0">{unlocked ? '🔓' : '🔒'}</span>
-            <span className="truncate">{unlocked ? 'Lock now' : 'Locked'}</span>
-          </button>
-        )}
-
-        {/* Settings Button */}
-        <button
-          onClick={handleSwitchProfile}
-          className="w-full text-left px-4 py-2 mb-1 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/5 border border-transparent flex items-center gap-3"
-          title="Switch to another profile"
-        >
-          <span className="text-lg flex-shrink-0">👤</span>
-          <span className="truncate">Switch profile</span>
-        </button>
-        <button
-          onClick={() => navigate('settings')}
-          className={`w-full text-left px-4 py-3 rounded-lg transition-all font-medium flex items-center gap-3
-            ${
-              currentPage === 'settings'
-                ? 'bg-gradient-to-r from-blue-500/60 to-blue-600/40 text-white border border-blue-400/50'
-                : 'text-white/70 hover:text-white hover:bg-white/5 border border-transparent'
-            }`}
-        >
-          <span className="text-lg flex-shrink-0">⚙️</span>
-          <span className="truncate">Settings</span>
-          {update?.updateAvailable && (
-            <span className="ml-auto text-[10px] font-bold uppercase tracking-wide bg-emerald-500/80 text-white rounded-full px-2 py-0.5">
-              Update
-            </span>
-          )}
-        </button>
-      </nav>
+    <IconGradientDefs />
+    <div className="flex flex-col h-screen w-screen bg-tv-bg text-tv-text">
+      {currentPage !== 'home' && (
+        <TopBar
+          profile={currentProfile}
+          currentPage={currentPage}
+          onNavigate={goTo}
+          onSwitchProfile={handleSwitchProfile}
+          isPlaylist={isPlaylist}
+          updateAvailable={update?.updateAvailable}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onSearchSubmit={() => navigate('search')}
+        />
+      )}
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-hidden relative">
+      <div className="flex-1 min-h-0 overflow-hidden relative">
         {currentPage === 'livetv' && (
           <LiveTV profile={currentProfile} />
         )}
@@ -471,6 +378,16 @@ export const App = () => {
         {currentPage === 'favorites' && <Favorites onOpen={openFavorite} />}
 
         {currentPage === 'recordings' && <Recordings />}
+
+        {currentPage === 'home' && (
+          <Home
+            profile={currentProfile}
+            isPlaylist={isPlaylist}
+            updateAvailable={update?.updateAvailable}
+            onNavigate={goTo}
+            onOpen={openFavorite}
+          />
+        )}
 
         {currentPage === 'settings' && (
           <Settings
