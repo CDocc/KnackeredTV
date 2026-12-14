@@ -6,6 +6,19 @@ A modern IPTV player for Windows built with Electron, React, TypeScript and Tail
 
 An early native Android app for phones and Android TV is also in `android/`. It uses the same layout and styling as the desktop app but has a smaller feature set; see [Android development](#android-development).
 
+## Screenshots
+
+![Home screen with the featured movie banner, shortcut tiles, Continue Watching and Trending Now](docs/screenshots/home.jpg)
+
+| | |
+|---|---|
+| ![Live TV channel grid with now and next guide data](docs/screenshots/live-tv.jpg) | ![Movies page with category list and poster grid](docs/screenshots/movies.jpg) |
+| **Live TV**: channel grid with now/next and progress | **Movies**: categories and poster grid |
+| ![Playback settings including the double-click action](docs/screenshots/settings-playback.png) | ![Settings update check and change log](docs/screenshots/settings-updates.png) |
+| **Settings**: playback options, including what double-clicking the video does | **Settings**: update check and change log |
+
+The channels, movies and posters shown are placeholder test data.
+
 ## Features
 
 - **Live TV**
@@ -60,9 +73,11 @@ An early native Android app for phones and Android TV is also in `android/`. It 
 | `Backspace` | Previous channel (live) |
 | `↑` / `↓` or mouse wheel | Volume |
 | `M` | Mute |
-| `F` | Fullscreen |
+| `F` | Full screen (the real Windows full screen; the top bar still slides in at the top edge) |
+| `T` | Fill the window with the video (double-clicking the video does this, or full screen, per Settings) |
+| `F11` | Full screen from anywhere in the app |
 | `P` | Picture-in-Picture |
-| `Esc` | Exit fullscreen, minimize live player, or close |
+| `Esc` | Step back: leave full screen, then fill window, then minimize the live player or close |
 | `Ctrl+K` | Open global search |
 
 ## Getting started
@@ -105,8 +120,8 @@ Installed builds write their log to `%APPDATA%\knackeredtv\logs\app.log` (creden
 Releases are built by GitHub Actions. Add a `## X.Y.Z` section to `CHANGELOG.md`, set the new version in `package.json` (and `versionName`/`versionCode` in `android/app/build.gradle`), commit, then tag and push:
 
 ```bash
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.4.1
+git push origin v0.4.1
 ```
 
 The workflow in `.github/workflows/release.yml` builds on Windows and attaches the installer and portable exe to a new GitHub Release, then a second job builds the Android APK (`KnackeredTV-Android-<version>.apk`) and attaches it too. The tag must match `versionName` in `android/app/build.gradle` or the Android job fails. The matching `CHANGELOG.md` section becomes the release notes.
