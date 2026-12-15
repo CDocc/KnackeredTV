@@ -95,9 +95,9 @@ jobs:
           fi
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/*.apk "../KnackeredTV-Android-${GITHUB_REF_NAME#v}.apk"
+          cp app/build/outputs/apk/release/*.apk ../KnackeredTV-Android.apk
 
       - name: Attach APK to the release
         uses: softprops/action-gh-release@v2
         with:
-          files: KnackeredTV-Android-*.apk
+          files: KnackeredTV-Android.apk

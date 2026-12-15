@@ -19,7 +19,7 @@ final class HomePage extends Page {
     private final java.util.Map<String, LinearLayout> tiles = new java.util.HashMap<>();
     private LinearLayout resumeBody, trendingBody;
     private boolean loading;
-    private String featuredKey = "";
+    private String featuredKey;
 
     HomePage(HomeActivity home) { super(home); }
 
@@ -84,6 +84,7 @@ final class HomePage extends Page {
             showMovies(Session.allMovies);
         } else if (!loading) {
             loading = true;
+            featuredKey = null;
             hero.setEmpty("Welcome to KnackeredTV", "Loading featured titles…", false);
             Session.run(home, () -> Session.api().movies(null), list -> {
                 loading = false;

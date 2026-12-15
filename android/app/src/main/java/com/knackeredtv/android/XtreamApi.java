@@ -1,8 +1,14 @@
 package com.knackeredtv.android;
 
 import android.net.Uri;
+import android.util.JsonReader;
+import android.util.JsonToken;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -83,19 +89,58 @@ final class XtreamApi {
     }
 
     List<Media.Poster> movies(String categoryId) throws Exception {
-        String text = categoryId == null ? Http.get(api("get_vod_streams"), LIBRARY_BYTES)
-                : Http.get(api("get_vod_streams", "category_id", categoryId), LIBRARY_BYTES);
-        JSONArray array = new JSONArray(text);
-        List<Media.Poster> result = new ArrayList<>(array.length());
-        for (int i = 0; i < array.length(); i++) {
-            JSONObject item = array.optJSONObject(i);
-            if (item == null || item.optString("stream_id").isEmpty()) continue;
-            String ext = item.optString("container_extension", "mp4");
-            result.add(new Media.Poster("movie", item.optString("stream_id"), item.optString("name", "Unnamed"),
-                    item.optString("stream_icon"), ext.isEmpty() ? "mp4" : ext, "", "", "",
-                    number(item.optString("rating")), item.optLong("added", 0)));
+        String address = categoryId == null ? api("get_vod_streams")
+                : api("get_vod_streams", "category_id", categoryId);
+        return Http.get(address, LIBRARY_BYTES,
+                input -> readMovies(new InputStreamReader(input, StandardCharsets.UTF_8)));
+    }
+
+    static List<Media.Poster> readMovies(Reader input) throws IOException {
+        JsonReader json = new JsonReader(input);
+        List<Media.Poster> result = new ArrayList<>();
+        json.beginArray();
+        while (json.hasNext()) {
+            if (json.peek() != JsonToken.BEGIN_OBJECT) {
+                json.skipValue();
+                continue;
+            }
+            String id = "", name = "Unnamed", image = "", ext = "mp4", rating = "", added = "";
+            json.beginObject();
+            while (json.hasNext()) {
+                String key = json.nextName();
+                switch (key) {
+                    case "stream_id": id = movieValue(json, ""); break;
+                    case "name": name = movieValue(json, "Unnamed"); break;
+                    case "stream_icon": image = movieValue(json, ""); break;
+                    case "container_extension": ext = movieValue(json, "mp4"); break;
+                    case "rating": rating = movieValue(json, ""); break;
+                    case "added": added = movieValue(json, ""); break;
+                    default: json.skipValue();
+                }
+            }
+            json.endObject();
+            if (!id.isEmpty()) {
+                long timestamp;
+                try { timestamp = Long.parseLong(added); }
+                catch (NumberFormatException e) {
+                    try { timestamp = (long) Double.parseDouble(added); }
+                    catch (NumberFormatException ignored) { timestamp = 0; }
+                }
+                result.add(new Media.Poster("movie", id, name, image, ext.isEmpty() ? "mp4" : ext,
+                        "", "", "", number(rating), timestamp));
+            }
         }
+        json.endArray();
+        if (json.peek() != JsonToken.END_DOCUMENT) throw new IOException("Unexpected data after movie list");
         return result;
+    }
+
+    private static String movieValue(JsonReader json, String fallback) throws IOException {
+        JsonToken token = json.peek();
+        if (token == JsonToken.STRING || token == JsonToken.NUMBER) return json.nextString();
+        if (token == JsonToken.BOOLEAN) return Boolean.toString(json.nextBoolean());
+        json.skipValue();
+        return fallback;
     }
 
     List<Media.Poster> series(String categoryId) throws Exception {

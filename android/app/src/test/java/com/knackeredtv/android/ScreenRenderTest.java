@@ -9,6 +9,8 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 import androidx.test.core.app.ApplicationProvider;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -143,5 +145,24 @@ public class ScreenRenderTest {
         home.select("settings");
         assertTrue(!Session.isXtream());
         assertEquals(24, Session.live.size());
+    }
+
+    @Test public void emptyMovieCatalogueShowsWelcomeMessage() {
+        Context app = ApplicationProvider.getApplicationContext();
+        fakeSession(app, true);
+        Session.allMovies = new ArrayList<>();
+        HomeActivity home = Robolectric.buildActivity(HomeActivity.class).setup().get();
+        assertTrue(hasText(home.getWindow().getDecorView(), "Pick a section below to start watching."));
+    }
+
+    private boolean hasText(View view, String text) {
+        if (view instanceof TextView && text.contentEquals(((TextView) view).getText())) return true;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (hasText(group.getChildAt(i), text)) return true;
+            }
+        }
+        return false;
     }
 }

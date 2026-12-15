@@ -4,6 +4,10 @@ Each release's section is shown inside the apps (Settings > Updates), so write i
 When you tag `vX.Y.Z`, the release workflow publishes the `## X.Y.Z` section below as the release notes.
 Keep the version in `package.json` and `android/app/build.gradle` in step with the tag.
 
+## 0.4.2
+
+- Fix Android version refreshing on home screen.
+
 ## 0.4.1
 
 ### New

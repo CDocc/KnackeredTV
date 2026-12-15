@@ -124,7 +124,7 @@ git tag v0.4.1
 git push origin v0.4.1
 ```
 
-The workflow in `.github/workflows/release.yml` builds on Windows and attaches the installer and portable exe to a new GitHub Release, then a second job builds the Android APK (`KnackeredTV-Android-<version>.apk`) and attaches it too. The tag must match `versionName` in `android/app/build.gradle` or the Android job fails. The matching `CHANGELOG.md` section becomes the release notes.
+The workflow in `.github/workflows/release.yml` builds on Windows and attaches the installer and portable exe to a new GitHub Release, then a second job builds and attaches `KnackeredTV-Android.apk`. The permanent Android download URL is https://github.com/CDocc/KnackeredTV/releases/latest/download/KnackeredTV-Android.apk; it starts working after a release containing that asset is published. The tag must match `versionName` in `android/app/build.gradle` or the Android job fails. The matching `CHANGELOG.md` section becomes the release notes.
 
 **Android signing:** an installed app can only be updated by an APK signed with the same key. Create a keystore once (`keytool -genkeypair -v -keystore release.jks -alias knackeredtv -keyalg RSA -keysize 2048 -validity 10000`), keep it somewhere safe, and add these repository secrets: `ANDROID_KEYSTORE_BASE64` (the file base64-encoded), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Without them the workflow still produces an APK, signed with a throwaway debug key that cannot update older installs. Never commit the keystore.
 
