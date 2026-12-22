@@ -70,6 +70,11 @@ jobs:
           # "tools" was removed from the SDK repository and makes this action fail
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          cache-read-only: false
+
       - name: Check the tag matches the app version
         run: |
           name=$(grep -oP "versionName '\K[^']+" android/app/build.gradle)
