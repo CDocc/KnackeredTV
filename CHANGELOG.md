@@ -14,12 +14,15 @@ Keep the version in `package.json` and `android/app/build.gradle` in step with t
 - Episodes are no longer stuck as "unfinished" when you stop watching before or during the credits
 - Android TV and remote control navigation now properly focuses the mini player controls
 - Mini player controls are now visible when focused, making them fully accessible to remote users
+- Category selection now properly handles keyboard focus for remote navigation
 
 ### Changed
 - Watched episode detection now accounts for typical episode credits (3 minutes)
+- Improved keyboard navigation in category lists for better accessibility on Android TV
 
 ### Android
 - Improved remote control navigation with better focus management on the mini player
+- Better category list keyboard navigation with proper focus indicators
 - Next episode button available on Android TV and other platforms
 
 ## 0.4.2

@@ -23,7 +23,8 @@ export const CategoryList = ({ kind, categories, selected, onSelect }: CategoryL
             <div key={id} className="flex items-stretch gap-1">
               <button
                 onClick={() => onSelect(id)}
-                className={`flex-1 min-w-0 text-left px-4 py-4 rounded-tv-tile text-base font-medium transition-all
+                tabIndex={0}
+                className={`flex-1 min-w-0 text-left px-4 py-4 rounded-tv-tile text-base font-medium transition-all focus:outline-none focus:border-tv-accent focus-visible:border-tv-accent
                   ${
                     selected === id
                       ? 'bg-tv-primary text-white border border-transparent shadow-tv-glow'
@@ -37,7 +38,8 @@ export const CategoryList = ({ kind, categories, selected, onSelect }: CategoryL
                 <button
                   onClick={() => toggleCategoryLock(kind, id)}
                   title={locked ? 'Remove PIN lock' : 'Lock with PIN'}
-                  className="px-2 rounded-tv-tile text-tv-muted hover:text-tv-text hover:bg-tv-pill"
+                  tabIndex={-1}
+                  className="px-2 rounded-tv-tile text-tv-muted hover:text-tv-text hover:bg-tv-pill focus:outline-none"
                 >
                   {locked ? '🔓' : '🔒'}
                 </button>
