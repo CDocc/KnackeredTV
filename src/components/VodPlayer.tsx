@@ -15,12 +15,13 @@ interface VodPlayerProps {
   startTime?: number;
   progress: VodProgressTarget;
   onClose: () => void;
+  onNextEpisode?: () => void;
 }
 
 const SAVE_INTERVAL_MS = 5000;
 
 // Wraps the player and persists the playback position so items can be resumed later
-export const VodPlayer = ({ url, title, startTime = 0, progress, onClose }: VodPlayerProps) => {
+export const VodPlayer = ({ url, title, startTime = 0, progress, onClose, onNextEpisode }: VodPlayerProps) => {
   const progressRef = useRef(progress);
   progressRef.current = progress;
   const last = useRef({ position: 0, duration: 0 });
@@ -30,12 +31,16 @@ export const VodPlayer = ({ url, title, startTime = 0, progress, onClose }: VodP
     const { position, duration } = last.current;
     if (!isFinite(duration) || duration <= 0 || position < 1) return;
     const { type, contentId, meta } = progressRef.current;
+    const percentWatched = position / duration;
+    const remaining = duration - position;
+    // Mark as watched if >90% watched OR within 3 mins of the end (typical credit length)
+    const watched = percentWatched > 0.9 || remaining < 180;
     window.electron.ipcRenderer.invoke('save-playback-position', {
       type,
       contentId,
       position,
       duration,
-      watched: position / duration > 0.95,
+      watched,
       meta,
     });
     lastSavedAt.current = Date.now();
@@ -58,6 +63,7 @@ export const VodPlayer = ({ url, title, startTime = 0, progress, onClose }: VodP
         title={title}
         startTime={startTime}
         onClose={onClose}
+        onNextEpisode={onNextEpisode}
         onTimeUpdate={(position: number, duration: number) => {
           last.current = { position, duration };
           if (Date.now() - lastSavedAt.current >= SAVE_INTERVAL_MS) save();

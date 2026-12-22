@@ -15,4 +15,16 @@ android/**/build/
 *.keystore
 keystore.properties
 *.clinerules
+*.d.ts
+*.d.ts.map
 DESIGN.md
+
+# Local implementation documentation
+DOCUMENTATION_INDEX.md
+IMPLEMENTATION_COMPLETE.md
+README_IMPLEMENTATION.md
+TECHNICAL_CHANGES.md
+VERIFICATION_REPORT.md
+QUICK_REFERENCE.md
+CHANGES_SUMMARY.md
+ISSUES_ANALYSIS.md

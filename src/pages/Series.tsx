@@ -43,6 +43,7 @@ interface PlayRequest {
   title: string;
   startTime: number;
   progress: VodProgressTarget;
+  onNextEpisode?: () => void;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -162,7 +163,7 @@ export const Series = ({ profile, initialSelected }: SeriesProps) => {
   };
 
   if (playing) {
-    return <VodPlayer {...playing} onClose={closePlayer} />;
+    return <VodPlayer {...playing} onClose={closePlayer} onNextEpisode={playing.onNextEpisode} />;
   }
 
   if (selected) {
@@ -260,6 +261,7 @@ const SeriesDetail = ({ profile, creds, series, history, onBack, onPlay }: Serie
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
   const [season, setSeason] = useState<number | null>(null);
+  const [currentEpisodeId, setCurrentEpisodeId] = useState<string | null>(null);
 
   const historyById = useMemo(() => new Map(history.map((h) => [h.contentId, h])), [history]);
   // History is ordered newest first, so the first resumable row is the most recent episode
@@ -288,22 +290,33 @@ const SeriesDetail = ({ profile, creds, series, history, onBack, onPlay }: Serie
   const poster = info?.poster || series.poster;
   const episodes: EpisodeItem[] = season !== null && data ? data.episodes[season] || [] : [];
 
-  const play = (ep: EpisodeItem, startTime: number) =>
-    onPlay(
-      episodeRequest(
-        profile,
-        {
-          id: ep.id,
-          ext: ep.ext,
-          title: `${series.name} · S${pad(ep.season)}E${pad(ep.episode)} · ${ep.title}`,
-          image: ep.image || poster,
-          seriesId: series.id,
-          season: ep.season,
-          episode: ep.episode,
-        },
-        startTime
-      )
+  const getNextEpisode = (currentEp: EpisodeItem) => {
+    const currentIndex = episodes.findIndex((ep) => ep.id === currentEp.id);
+    if (currentIndex === -1 || currentIndex >= episodes.length - 1) return null;
+    return episodes[currentIndex + 1];
+  };
+
+  const play = (ep: EpisodeItem, startTime: number) => {
+    setCurrentEpisodeId(ep.id);
+    const nextEp = getNextEpisode(ep);
+    const playRequest = episodeRequest(
+      profile,
+      {
+        id: ep.id,
+        ext: ep.ext,
+        title: `${series.name} · S${pad(ep.season)}E${pad(ep.episode)} · ${ep.title}`,
+        image: ep.image || poster,
+        seriesId: series.id,
+        season: ep.season,
+        episode: ep.episode,
+      },
+      startTime
     );
+    if (nextEp) {
+      playRequest.onNextEpisode = () => play(nextEp, 0);
+    }
+    onPlay(playRequest);
+  };
 
   return (
     <div className="h-full overflow-y-auto">

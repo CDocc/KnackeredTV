@@ -11,6 +11,7 @@ interface VideoPlayerProps {
   title?: string;
   onTimeUpdate?: (currentTime: number, duration: number) => void;
   alternateUrls?: string[];
+  onNextEpisode?: () => void;
 }
 
 const VOLUME_KEY = 'knackeredtv.volume';
@@ -71,6 +72,7 @@ export const VideoPlayer = (props: any) => {
   const [showControls, setShowControls] = useState(true);
   const [currentUrlIndex, setCurrentUrlIndex] = useState(0);
   const [isLoadingMessage, setIsLoadingMessage] = useState('Loading stream...');
+  const [miniPlayerFocused, setMiniPlayerFocused] = useState(false);
   const controlsTimeoutRef = useRef<any>();
   const [volume, setVolume] = useState(loadVolume);
   const [muted, setMuted] = useState(() => localStorage.getItem(MUTED_KEY) === '1');
@@ -811,6 +813,12 @@ const [behindSeconds, setBehindSeconds] = useState(0);
         changeVolume((muted ? 0 : volume) - 0.05);
         flashVolume();
         break;
+      case 'KeyN':
+        if (!isLive && props.onNextEpisode) {
+          e.preventDefault();
+          props.onNextEpisode();
+        }
+        break;
       case 'Escape':
         // One step back at a time: full screen, then fill window, then the usual minimise or close
         if (win.fullscreen) {
@@ -942,9 +950,16 @@ const [behindSeconds, setBehindSeconds] = useState(0);
         </div>
       )}
 
-      {/* Mini player: compact overlay controls shown on hover */}
+      {/* Mini player: compact overlay controls shown on hover or focus */}
       {isMini && (
-        <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 px-3 py-2 bg-gradient-to-b from-black/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity z-50">
+        <div 
+          className={`absolute inset-x-0 top-0 flex items-center justify-between gap-2 px-3 py-2 bg-gradient-to-b from-black/80 to-transparent transition-opacity z-50 ${
+            miniPlayerFocused ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          }`}
+          tabIndex={0}
+          onFocus={() => setMiniPlayerFocused(true)}
+          onBlur={() => setMiniPlayerFocused(false)}
+        >
           <span className="text-white text-xs font-medium truncate">{title}</span>
           <div className="flex items-center gap-1 flex-shrink-0">
             <button
@@ -1177,6 +1192,15 @@ const [behindSeconds, setBehindSeconds] = useState(0);
                   )}
                 </div>
               )}
+              {!isLive && props.onNextEpisode && (
+                <button
+                  onClick={props.onNextEpisode}
+                  className="glass-button flex items-center justify-center h-10 px-3"
+                  title="Next episode (N)"
+                >
+                  Next ⊳
+                </button>
+              )}
               <button
                 onClick={togglePiP}
                 className="glass-button flex items-center justify-center w-10 h-10 p-0"
@@ -1210,7 +1234,7 @@ const [behindSeconds, setBehindSeconds] = useState(0);
       {!isMini && controlsVisible && (
         <div className="absolute bottom-1 left-4 text-xs text-white/30 pointer-events-none">
           Space/K: Play/Pause | F: Full screen | T: Fill window | P: PiP | M: Mute | ↑↓: Volume
-          {!isLive && ' | ←→: Seek'}
+          {!isLive && ' | ←→: Seek | N: Next episode'}
           {isLive && ' | PgUp/PgDn: Channel | 0-9: Go to number | Backspace: Last channel'} | Esc: {onMinimize ? 'Minimize' : 'Close'}
         </div>
       )}

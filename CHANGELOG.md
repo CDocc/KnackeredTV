@@ -4,6 +4,24 @@ Each release's section is shown inside the apps (Settings > Updates), so write i
 When you tag `vX.Y.Z`, the release workflow publishes the `## X.Y.Z` section below as the release notes.
 Keep the version in `package.json` and `android/app/build.gradle` in step with the tag.
 
+## 0.4.3
+
+### New
+- Next episode button in the video player for seamless series binge-watching
+- Press `N` to skip to the next episode while watching a series
+
+### Fixed
+- Episodes are no longer stuck as "unfinished" when you stop watching before or during the credits
+- Android TV and remote control navigation now properly focuses the mini player controls
+- Mini player controls are now visible when focused, making them fully accessible to remote users
+
+### Changed
+- Watched episode detection now accounts for typical episode credits (3 minutes)
+
+### Android
+- Improved remote control navigation with better focus management on the mini player
+- Next episode button available on Android TV and other platforms
+
 ## 0.4.2
 
 - Fix Android version refreshing on home screen.
